@@ -1,0 +1,3374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BradGPT Games</title>
+<meta name="description" content="BradGPT Games: games from GitHub, online chess over Nostr, public chat rooms, encrypted DMs and GitHub-registered accounts.">
+<meta name="theme-color" content="#e8f0ff">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%232f6bff'/%3E%3Ctext x='32' y='46' font-size='38' text-anchor='middle' fill='%23ffffff' font-family='serif'%3E%E2%99%9E%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* BradGPT Games — "Glacier": liquid glass, minimalist.
+   VOICE: bright, calm, modern. Lots of air, one accent.
+   IDEA: frosted panes floating over drifting azure / periwinkle / cyan light.
+   COLOUR/TYPE: ice-white ground, deep navy ink, a single cobalt→sky gradient; Geist + Geist Mono.
+   LAYOUT: floating glass capsule nav (bottom tab bar on phones), content on a 1120px column. */
+
+:root {
+  --bg: #eaf1ff;
+  --ink: #0a1633;
+  --ink-2: rgba(10, 22, 51, .74);
+  --muted: rgba(10, 22, 51, .52);
+  --line: rgba(10, 22, 51, .09);
+  --accent: #2563ff;
+  --accent-ink: #1747d6;
+  --grad: linear-gradient(135deg, #2f5bff 0%, #3d8bff 55%, #45c3ff 100%);
+  --red: #dc3b4b;
+  --green: #0e9f58;
+  --sq-lt: #f3f6ff;
+  --sq-dk: #8aa5ea;
+  --glass: linear-gradient(160deg, rgba(255,255,255,.72) 0%, rgba(255,255,255,.42) 60%, rgba(255,255,255,.55) 100%);
+  --shadow: 0 24px 50px -28px rgba(25, 55, 140, .45), 0 2px 6px -2px rgba(25, 55, 140, .08);
+  --r: 26px;
+  --r-sm: 14px;
+  --font: 'Geist', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono: 'Geist Mono', ui-monospace, Consolas, monospace;
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; min-width: 0; }
+html { scroll-padding-top: 96px; -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; min-height: 100vh; display: flex; flex-direction: column;
+  font: 16px/1.55 var(--font); color: var(--ink); background: var(--bg);
+  overflow-x: clip; -webkit-font-smoothing: antialiased;
+}
+a { color: var(--ink); text-decoration: none; }
+a.gold, .gold { color: var(--accent); font-weight: 500; }
+code { font-family: var(--mono); font-size: .86em; background: rgba(10,22,51,.06); padding: 2px 6px; border-radius: 7px; overflow-wrap: anywhere; }
+h1, h2, h3 { margin: 0 0 .5em; line-height: 1.1; letter-spacing: -0.025em; font-weight: 600; text-wrap: balance; }
+h1 { font-size: clamp(32px, 4.4vw, 48px); letter-spacing: -0.04em; }
+h2, .h2 { font-size: 19px; }
+p { margin: 0 0 .9em; }
+.muted { color: var(--muted); }
+.small { font-size: 14px; }
+.center { text-align: center; }
+.err { color: var(--red); margin: 4px 0; font-size: 14px; }
+.err:empty { display: none; }
+::selection { background: rgba(37, 99, 255, .2); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 10px; }
+
+/* ── Background light ───────────────────────────────────────────────────── */
+.sky { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none;
+  background: linear-gradient(180deg, #f6f9ff 0%, #e6eeff 60%, #dde8ff 100%); }
+.orb { position: absolute; border-radius: 50%; filter: blur(70px); will-change: transform; }
+.o1 { width: 48vmax; height: 48vmax; left: -12vmax; top: -16vmax; background: radial-gradient(circle, rgba(92, 145, 255, .55), transparent 64%); animation: drift1 38s var(--ease) infinite alternate; }
+.o2 { width: 42vmax; height: 42vmax; right: -12vmax; top: 14vh; background: radial-gradient(circle, rgba(150, 132, 255, .38), transparent 64%); animation: drift2 46s var(--ease) infinite alternate; }
+.o3 { width: 36vmax; height: 36vmax; left: 26vw; bottom: -16vmax; background: radial-gradient(circle, rgba(72, 214, 255, .42), transparent 64%); animation: drift1 52s var(--ease) infinite alternate-reverse; }
+@keyframes drift1 { to { transform: translate(10vw, 8vh) scale(1.1); } }
+@keyframes drift2 { to { transform: translate(-12vw, -6vh) scale(.92); } }
+
+/* ── Liquid glass ───────────────────────────────────────────────────────── */
+.top-inner, .panel, .tile, .modal, .toast, .menu, .rooms, .chat-main, .convos, .thread, .player, .btn, .chip, .game-card {
+  position: relative; isolation: isolate;
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(28px) saturate(170%);
+  backdrop-filter: blur(28px) saturate(170%);
+  border: 1px solid transparent;
+  box-shadow: inset 0 1px 1px rgba(255,255,255,.95), inset 0 -1px 1px rgba(255,255,255,.35), var(--shadow);
+}
+/* refracted rim */
+.top-inner::after, .panel::after, .tile::after, .modal::after, .toast::after, .menu::after, .rooms::after,
+.chat-main::after, .convos::after, .thread::after, .player::after, .btn::after, .chip::after, .game-card::after {
+  content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 1px; pointer-events: none; z-index: 1;
+  background: linear-gradient(135deg, rgba(255,255,255,1) 0%, rgba(255,255,255,.35) 30%, rgba(160,185,255,.25) 60%, rgba(255,255,255,.9) 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude;
+}
+/* specular sheen */
+.panel::before, .tile::before, .modal::before, .top-inner::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: -1;
+  background: radial-gradient(120% 70% at 12% -20%, rgba(255,255,255,.75), transparent 50%);
+}
+.panel { border-radius: var(--r); padding: 24px; }
+.panel.narrow { max-width: 480px; margin: 0 auto; }
+
+/* ── Buttons ────────────────────────────────────────────────────────────── */
+.btn {
+  --bh: 44px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: var(--bh); padding: 0 20px; border-radius: 999px; cursor: pointer;
+  font: 500 15px/1 var(--font); letter-spacing: -0.01em; color: var(--ink); white-space: nowrap;
+  transition: transform .25s var(--ease), background .25s var(--ease), box-shadow .25s var(--ease);
+}
+.btn:hover { background: rgba(255,255,255,.88); }
+.btn:active { transform: scale(.97); }
+.btn:disabled { opacity: .5; cursor: progress; transform: none; }
+.btn.primary {
+  color: #fff; font-weight: 600; background: var(--grad);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.55), inset 0 -3px 8px rgba(10, 40, 160, .25), 0 12px 28px -12px rgba(37, 99, 255, .75);
+}
+.btn.primary::after { background: linear-gradient(135deg, rgba(255,255,255,.8), rgba(255,255,255,.05) 45%, rgba(255,255,255,.35)); }
+.btn.primary:hover { filter: brightness(1.06); box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 0 0 4px rgba(37,99,255,.12), 0 14px 32px -12px rgba(37, 99, 255, .85); }
+.btn.ghost { background: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.btn.ghost::after { display: none; }
+.btn.ghost:hover { background: rgba(10,22,51,.05); }
+.btn.ghost.on { color: var(--accent); }
+.btn.danger { color: var(--red); }
+.btn.danger:hover { background: rgba(220, 59, 75, .1); }
+.btn.sm { --bh: 36px; padding: 0 15px; font-size: 14px; }
+.btn.lg { --bh: 54px; padding: 0 30px; font-size: 16px; }
+.btn.wide { width: 100%; }
+.row-btns { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 14px; }
+.row-btns.end { justify-content: flex-end; }
+.row-btns.center { justify-content: center; }
+.link { background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; }
+
+/* ── Forms ──────────────────────────────────────────────────────────────── */
+input, textarea {
+  width: 100%; font: 16px/1.4 var(--font); color: var(--ink);
+  background: rgba(255,255,255,.6); border: 1px solid rgba(10,22,51,.1); border-radius: var(--r-sm);
+  padding: 11px 15px; min-height: 46px; transition: border-color .2s, box-shadow .2s, background .2s;
+  box-shadow: inset 0 1px 2px rgba(10,22,51,.04);
+}
+input::placeholder, textarea::placeholder { color: rgba(10, 22, 51, .36); }
+input:focus, textarea:focus { outline: none; border-color: rgba(37,99,255,.55); background: #fff; box-shadow: 0 0 0 4px rgba(37,99,255,.12); }
+textarea { resize: vertical; }
+label { display: block; font-size: 14px; color: var(--ink-2); margin-bottom: 14px; }
+label > input, label > textarea, label > .row { margin-top: 7px; }
+.form .up-only { display: none; }
+.form.up .up-only { display: block; }
+.form.up .check.up-only { display: flex; }
+.check { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+.check input { width: 18px; min-height: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--accent); flex: none; }
+.row { display: flex; gap: 8px; align-items: center; }
+.row > input { flex: 1; }
+.flabel { display: block; font-size: 14px; color: var(--ink-2); margin-bottom: 7px; }
+.field { margin-bottom: 18px; display: block; }
+.seg { border: 0; padding: 4px; margin: 0 0 18px; display: flex; flex-wrap: wrap; gap: 2px; border-radius: 999px; background: rgba(10,22,51,.05); box-shadow: inset 0 1px 2px rgba(10,22,51,.06); }
+.seg legend { padding: 0; float: left; width: 100%; margin: -4px 0 6px; }
+.seg label { margin: 0; flex: 1 1 auto; }
+.seg input { position: absolute; opacity: 0; pointer-events: none; }
+.seg span { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 38px; padding: 0 14px; border-radius: 999px; cursor: pointer; font-size: 15px; color: var(--ink-2); transition: background .25s var(--ease), color .2s; }
+.seg span:hover { color: var(--ink); }
+.seg input:checked + span { color: var(--ink); font-weight: 600; background: #fff; box-shadow: 0 1px 1px rgba(10,22,51,.06), 0 6px 16px -8px rgba(25,55,140,.45); }
+.seg input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+.seg.small span { min-height: 34px; font-size: 14px; }
+.dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; flex: none; box-shadow: 0 0 0 1px rgba(10,22,51,.3); }
+.dot.w { background: #fff; }
+.dot.b { background: var(--ink); }
+.dot.r { background: linear-gradient(90deg, #fff 50%, var(--ink) 50%); }
+.copybox { min-height: 90px; font-family: var(--mono); font-size: 14px; }
+
+/* ── Header ─────────────────────────────────────────────────────────────── */
+.top { position: sticky; top: 0; z-index: 50; padding: 14px max(3vw, 12px) 0; pointer-events: none; }
+.top-inner { pointer-events: auto; max-width: 1120px; margin: 0 auto; display: flex; align-items: center; gap: 16px; padding: 8px 8px 8px 10px; border-radius: 999px; }
+.logo { display: flex; align-items: center; gap: 10px; flex: none; }
+.logo-mark { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; font-size: 21px; line-height: 1; color: #fff;
+  background: var(--grad); box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 6px 16px -6px rgba(37,99,255,.8); }
+.logo-text { font-weight: 600; font-size: 17px; letter-spacing: -0.03em; }
+.logo-text em { font-style: normal; color: var(--accent); font-weight: 500; }
+#nav { display: flex; gap: 2px; padding: 4px; border-radius: 999px; margin: 0 auto; background: rgba(10,22,51,.05); box-shadow: inset 0 1px 2px rgba(10,22,51,.07); }
+#nav a { position: relative; display: flex; align-items: center; gap: 7px; color: var(--ink-2); font-size: 15px; font-weight: 500; padding: 8px 16px; border-radius: 999px; transition: color .2s, background .25s var(--ease); }
+#nav a svg { width: 18px; height: 18px; }
+#nav a:hover { color: var(--ink); }
+#nav a.on { color: var(--ink); background: #fff; box-shadow: 0 1px 1px rgba(10,22,51,.06), 0 6px 16px -8px rgba(25,55,140,.5); }
+#nav a.on svg { color: var(--accent); }
+.badge { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 11px; font-weight: 700; display: inline-grid; place-items: center; }
+.badge[hidden] { display: none; }
+.right { display: flex; align-items: center; gap: 8px; flex: none; }
+.relays { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); padding: 0 6px; font-variant-numeric: tabular-nums; }
+.relays i { width: 7px; height: 7px; border-radius: 50%; background: var(--red); }
+.relays.ok i { background: var(--green); box-shadow: 0 0 8px rgba(14,159,88,.6); }
+.gh { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-2); font-size: 13px; height: 38px; padding: 0 12px; border-radius: 999px; }
+.gh:hover { color: var(--ink); background: rgba(10,22,51,.05); }
+.gh span:empty { display: none; }
+.auth-box { position: relative; }
+.me-btn { display: flex; align-items: center; gap: 8px; background: rgba(255,255,255,.7); border: 0; color: var(--ink); border-radius: 999px; padding: 3px 14px 3px 3px; cursor: pointer; font: 500 14px var(--font); min-height: 40px; box-shadow: inset 0 1px 0 #fff, 0 2px 8px -4px rgba(25,55,140,.35); }
+.me-btn:hover { background: #fff; }
+.me-name { max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.menu { position: absolute; right: 0; top: calc(100% + 10px); width: 230px; border-radius: 20px; padding: 6px; z-index: 60; background: rgba(255,255,255,.86); }
+.menu a, .menu button { display: block; width: 100%; text-align: left; padding: 10px 12px; border-radius: 14px; color: var(--ink); background: none; border: 0; font: 15px var(--font); cursor: pointer; }
+.menu a:hover, .menu button:hover { background: rgba(37,99,255,.08); }
+.menu-h { font-size: 12px; color: var(--muted); padding: 8px 12px; margin: 0; }
+
+/* ── Layout ─────────────────────────────────────────────────────────────── */
+main { flex: 1; width: 100%; }
+.band { max-width: 1120px; margin: 0 auto; padding: clamp(28px, 5vw, 56px) max(3vw, 16px); }
+.band.center { display: grid; place-items: center; min-height: 56vh; }
+.page-head { margin-bottom: 28px; }
+.page-head .lead { max-width: 620px; }
+.page-head .lead a { color: var(--accent); font-weight: 500; }
+.lead { font-size: 18px; color: var(--ink-2); font-weight: 400; }
+.sec-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.sec-head h2 { margin: 0; display: flex; align-items: center; gap: 8px; }
+.sec-head a { font-size: 14px; color: var(--accent); font-weight: 500; }
+.loading { display: flex; align-items: center; gap: 14px; justify-content: center; }
+.loading p { margin: 0; }
+.spinner { width: 20px; height: 20px; border-radius: 50%; border: 2px solid rgba(37,99,255,.2); border-top-color: var(--accent); animation: spin .8s linear infinite; display: inline-block; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── Home ───────────────────────────────────────────────────────────────── */
+.hero { max-width: 860px; margin: 0 auto; padding: clamp(56px, 10vw, 120px) 16px clamp(8px, 2vw, 20px); text-align: center; }
+.brand { font-size: clamp(48px, 9vw, 104px); font-weight: 650; letter-spacing: -0.055em; line-height: .95; margin-bottom: 22px;
+  background: linear-gradient(180deg, #0a1633 30%, #2f5bff 120%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.hero .lead { max-width: 580px; margin: 0 auto; font-size: clamp(17px, 2vw, 20px); }
+.cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 34px; }
+.home-games { padding-bottom: 0; }
+.bento { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); grid-template-rows: auto auto auto; gap: 16px; }
+.tile { border-radius: var(--r); padding: 24px; display: block; }
+.t-chess { grid-row: span 3; display: flex; flex-direction: column; gap: 22px; transition: transform .35s var(--ease); }
+.t-chess:hover { transform: translateY(-3px); }
+.t-chess:hover .go span { transform: translateX(4px); }
+.t-chess h2 { font-size: 26px; }
+.t-chess p { color: var(--ink-2); max-width: 420px; }
+.go { font-weight: 600; color: var(--accent); display: inline-flex; gap: 6px; }
+.go span { transition: transform .25s var(--ease); }
+.mini-board { display: grid; grid-template-columns: repeat(8, 1fr); aspect-ratio: 1; border-radius: 16px; overflow: hidden; box-shadow: 0 0 0 1px rgba(255,255,255,.9), 0 20px 40px -22px rgba(25,55,140,.6); }
+.mini-board i { display: grid; place-items: center; font-style: normal; }
+.mini-board i.lt { background: var(--sq-lt); }
+.mini-board i.dk { background: var(--sq-dk); }
+.mini-board .pc { font-size: clamp(20px, 3.6vw, 40px); }
+.t-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
+.t-stats b { display: block; font-size: 28px; font-weight: 600; letter-spacing: -0.03em; font-variant-numeric: tabular-nums;
+  background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.t-stats span { font-size: 13px; color: var(--muted); }
+
+/* ── Games ──────────────────────────────────────────────────────────────── */
+.game-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 16px; }
+.game-card { display: flex; flex-direction: column; border-radius: 24px; padding: 8px; transition: transform .35s var(--ease), box-shadow .35s var(--ease); }
+.game-card:hover { transform: translateY(-4px); box-shadow: inset 0 1px 1px #fff, 0 30px 50px -26px rgba(25,55,140,.6); }
+.thumb { position: relative; aspect-ratio: 16 / 10; border-radius: 18px; overflow: hidden; display: grid; place-items: center;
+  background: linear-gradient(145deg, hsl(var(--h, 220) 85% 66%), hsl(calc(var(--h, 220) + 40) 80% 52%)); box-shadow: inset 0 1px 0 rgba(255,255,255,.5); }
+.thumb span { font-size: 44px; font-weight: 650; color: rgba(255,255,255,.95); letter-spacing: -0.04em; text-shadow: 0 6px 20px rgba(0,0,0,.18); }
+.thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; }
+.thumb::after { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: linear-gradient(160deg, rgba(255,255,255,.35), transparent 40%); }
+.chess-thumb { background: linear-gradient(145deg, #1b2c63, #2f5bff); }
+.chess-thumb span { font-size: 56px; font-weight: 400; }
+.gc-body { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 10px 8px 4px; }
+.gc-body b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gc-body small { color: var(--accent); font-weight: 500; font-size: 13px; flex: none; }
+.game-card.skeleton { min-height: 186px; background: linear-gradient(100deg, rgba(255,255,255,.4) 30%, rgba(255,255,255,.8) 50%, rgba(255,255,255,.4) 70%) 0 0 / 300% 100%; animation: shimmer 1.4s linear infinite; }
+@keyframes shimmer { to { background-position: -150% 0; } }
+.game-empty { grid-column: span 2; }
+.play-band { padding-top: 20px; }
+.play-bar { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; flex-wrap: wrap; }
+.play-bar .row-btns { margin: 0 0 0 auto; }
+.play-title { font-size: 26px; margin: 0; }
+.stage { position: relative; height: max(420px, calc(100vh - 200px)); border-radius: 26px; overflow: hidden; background: #0a1633;
+  box-shadow: 0 0 0 1px rgba(255,255,255,.9), 0 0 0 8px rgba(255,255,255,.35), var(--shadow); }
+.stage iframe { width: 100%; height: 100%; border: 0; display: block; background: #fff; }
+.stage:fullscreen { border-radius: 0; box-shadow: none; }
+.stage-msg { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; color: #fff; gap: 12px; padding: 24px; }
+.stage-msg > span.spinner { border-color: rgba(255,255,255,.25); border-top-color: #fff; margin-right: 10px; }
+.stage-msg h2 { color: #fff; }
+.stage-msg .muted { color: rgba(255,255,255,.65); }
+
+/* ── People ─────────────────────────────────────────────────────────────── */
+.av { --s: 36px; width: var(--s); height: var(--s); border-radius: 50%; flex: none; position: relative; display: inline-grid; place-items: center; overflow: hidden; vertical-align: middle;
+  background: linear-gradient(160deg, hsl(var(--h, 220) 80% 66%), hsl(calc(var(--h, 220) + 30) 70% 48%));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.5), 0 0 0 2px #fff, 0 4px 10px -4px rgba(25,55,140,.4); }
+.av b { font-size: calc(var(--s) * .42); font-weight: 600; color: #fff; }
+.av img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.av.bot { background: var(--grad); }
+.av.bot b { color: #fff; font-size: calc(var(--s) * .58); }
+.nm { font-weight: 500; }
+.who { display: flex; align-items: center; gap: 10px; background: none; border: 0; color: var(--ink); font: inherit; cursor: pointer; padding: 0; text-align: left; }
+.who > span:last-child { display: flex; flex-direction: column; }
+.who small { color: var(--muted); display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.who.static { cursor: default; }
+.av-btn { background: none; border: 0; padding: 0; cursor: pointer; border-radius: 50%; }
+.pill { display: inline-block; padding: 3px 11px; border-radius: 999px; font-size: 13px; color: var(--ink-2); background: rgba(255,255,255,.7); box-shadow: inset 0 1px 0 #fff, 0 0 0 1px rgba(10,22,51,.06); margin-right: 6px; }
+.pill:first-child { color: var(--accent); }
+.chip { display: inline-flex; align-items: center; gap: 10px; padding: 4px; border-radius: 999px; }
+.chip .x { background: rgba(10,22,51,.07); border: 0; color: var(--ink); width: 28px; height: 28px; border-radius: 50%; cursor: pointer; font-size: 17px; }
+.idrow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 8px 0; }
+.picker .sug { display: flex; flex-direction: column; gap: 2px; margin-top: 8px; max-height: 260px; overflow-y: auto; }
+.sug-h { color: var(--muted); font-size: 13px; padding: 4px 2px; }
+.sug-item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 14px; background: none; border: 0; color: var(--ink); cursor: pointer; font: 15px var(--font); text-align: left; min-height: 44px; }
+.sug-item:hover { background: rgba(37,99,255,.07); }
+
+/* ── Chat ───────────────────────────────────────────────────────────────── */
+.chat-layout, .dm-layout { max-width: 1120px; margin: 0 auto; padding: 20px max(3vw, 12px); display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 16px; height: calc(100vh - 76px); min-height: 500px; }
+.rooms, .convos { border-radius: var(--r); padding: 12px; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
+.rooms-h { font-size: 13px; color: var(--muted); font-weight: 500; margin: 6px 10px 8px; }
+.room { display: block; padding: 11px 14px; border-radius: 16px; transition: background .2s; }
+.room b { display: block; font-weight: 500; }
+.room small { color: var(--muted); font-size: 13px; }
+.room:hover { background: rgba(255,255,255,.6); }
+.room.on { background: #fff; box-shadow: 0 6px 16px -10px rgba(25,55,140,.5); }
+.room.on b { color: var(--accent); }
+.room.dm { margin-top: auto; }
+.chat-main, .thread { border-radius: var(--r); display: flex; flex-direction: column; overflow: hidden; }
+.chat-head { padding: 20px 24px 14px; border-bottom: 1px solid var(--line); }
+.chat-head h1 { font-size: 24px; margin: 0 0 2px; letter-spacing: -0.03em; }
+.chat-head p { margin: 0; color: var(--muted); font-size: 14px; }
+.msgs { flex: 1; overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; }
+.msgs.peek { max-height: 300px; padding: 0; }
+.empty { color: var(--muted); text-align: center; margin: auto; padding: 24px; }
+.msg { display: flex; gap: 12px; padding: 5px 8px; border-radius: 14px; }
+.msg:hover { background: rgba(255,255,255,.5); }
+.msg:not(.cont) { margin-top: 10px; }
+.msg .gutter { width: 38px; flex: none; }
+.msg .body { flex: 1; }
+.msg .meta { display: flex; align-items: baseline; gap: 10px; }
+.msg .meta button:hover .nm { color: var(--accent); }
+.msg time { font-size: 12px; color: var(--muted); }
+.msg .txt { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink-2); }
+.msg .txt a, .bub .txt a, .about a { color: var(--accent); }
+.composer { display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--line); align-items: flex-end; }
+.composer textarea, .composer input { flex: 1; resize: none; max-height: 160px; border-radius: 23px; padding: 12px 18px; scrollbar-width: none; }
+.composer.locked { justify-content: center; color: var(--muted); }
+.composer.locked p { margin: 0; }
+.composer.locked a { color: var(--accent); font-weight: 500; }
+
+/* ── DMs ────────────────────────────────────────────────────────────────── */
+.convos-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 6px 12px; }
+.convos-head h1 { font-size: 22px; margin: 0; }
+.convo-list { display: flex; flex-direction: column; gap: 2px; }
+.convo { display: flex; gap: 12px; align-items: center; padding: 10px; border-radius: 18px; transition: background .2s; }
+.convo:hover { background: rgba(255,255,255,.6); }
+.convo.on { background: #fff; box-shadow: 0 6px 16px -10px rgba(25,55,140,.5); }
+.c-body { flex: 1; overflow: hidden; }
+.c-top { display: flex; justify-content: space-between; gap: 8px; }
+.c-top .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.c-top time { color: var(--muted); font-size: 12px; flex: none; }
+.convo small { display: block; color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.convo.unread small { color: var(--ink); font-weight: 500; }
+.convo.unread::after { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); flex: none; }
+.thread-head { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.thread-head .who { flex: 1; }
+.back { display: none; font-size: 30px; line-height: 1; padding: 0 6px; }
+.thread-empty { flex: 1; display: grid; place-items: center; text-align: center; padding: 30px; color: var(--muted); }
+.thread-empty h2 { color: var(--ink); }
+.big-glyph { font-size: 44px; color: var(--accent); display: block; margin-bottom: 8px; }
+.dm-msgs { flex: 1; overflow-y: auto; padding: 18px; display: flex; flex-direction: column; gap: 6px; }
+.bub { max-width: min(76%, 540px); align-self: flex-start; padding: 10px 15px 6px; border-radius: 22px 22px 22px 8px; background: rgba(255,255,255,.85); box-shadow: inset 0 1px 0 #fff, 0 4px 14px -8px rgba(25,55,140,.35); }
+.bub.me { align-self: flex-end; border-radius: 22px 22px 8px 22px; color: #fff; background: var(--grad); box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 8px 20px -12px rgba(37,99,255,.8); }
+.bub.me time { color: rgba(255,255,255,.75); }
+.bub.me .txt a { color: #fff; text-decoration: underline; }
+.bub .txt { white-space: pre-wrap; overflow-wrap: anywhere; }
+.bub time { display: block; text-align: right; font-size: 11px; color: var(--muted); margin-top: 2px; }
+.bub.locked { opacity: .6; font-style: italic; }
+.invite { display: flex; align-items: center; gap: 12px; padding: 10px; margin: 2px 0 8px; border-radius: 16px; background: rgba(255,255,255,.2); }
+.bub:not(.me) .invite { background: rgba(37,99,255,.07); }
+.bub.me .invite .btn { color: var(--ink); }
+.invite div { flex: 1; }
+.invite b { display: block; font-weight: 600; }
+.invite small { opacity: .75; }
+.inv-glyph { font-size: 28px; line-height: 1; }
+.small-thread { max-height: 240px; padding: 4px 0 10px; }
+#gchat .composer { padding: 12px 0 0; }
+
+/* ── Chess ──────────────────────────────────────────────────────────────── */
+.lobby-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.lobby-side { display: flex; flex-direction: column; gap: 16px; }
+.code-in { text-transform: uppercase; letter-spacing: .25em; font-family: var(--mono); }
+.mine { display: flex; flex-direction: column; gap: 2px; }
+.game-row { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 16px; transition: background .2s; }
+.game-row:hover { background: rgba(255,255,255,.7); }
+.game-row div { flex: 1; }
+.game-row b { font-weight: 500; display: block; }
+.game-row small { color: var(--muted); font-size: 13px; font-family: var(--mono); }
+.chess-wrap { display: grid; grid-template-columns: auto minmax(280px, 1fr); gap: 20px; align-items: start; }
+.board-col { display: flex; flex-direction: column; gap: 10px; width: min(100%, max(320px, calc(100vh - 260px)), 640px); justify-self: center; }
+.player { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 14px 8px 8px; border-radius: 999px; min-height: 54px; }
+.turn { font-size: 12px; font-weight: 600; color: #fff; background: var(--grad); padding: 4px 11px; border-radius: 999px; box-shadow: 0 0 16px rgba(37,99,255,.45); animation: pulse 2s ease-in-out infinite; }
+@keyframes pulse { 50% { box-shadow: 0 0 4px rgba(37,99,255,.2); } }
+.board { display: grid; grid-template-columns: repeat(8, 1fr); aspect-ratio: 1; width: 100%; border-radius: 22px; overflow: hidden; user-select: none; position: relative; padding: 0;
+  box-shadow: 0 0 0 1px #fff, 0 0 0 8px rgba(255,255,255,.45), 0 0 0 9px rgba(255,255,255,.9), 0 30px 60px -26px rgba(25,55,140,.6); }
+.board::after { content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; background: linear-gradient(155deg, rgba(255,255,255,.28) 0%, rgba(255,255,255,0) 32%); }
+.sq { position: relative; border: 0; padding: 0; margin: 0; display: grid; place-items: center; cursor: pointer; aspect-ratio: 1; font: inherit; }
+.sq.lt { background: var(--sq-lt); }
+.sq.dk { background: var(--sq-dk); }
+.sq.last.lt { background: #cdeeff; }
+.sq.last.dk { background: #63b8ef; }
+.sq.sel { box-shadow: inset 0 0 0 3px var(--accent), inset 0 0 18px rgba(37,99,255,.35); }
+.sq.tgt::before { content: ""; width: 26%; height: 26%; border-radius: 50%; background: rgba(10, 22, 51, .28); }
+.sq.cap::before { content: ""; position: absolute; inset: 7%; border-radius: 50%; border: 4px solid rgba(10, 22, 51, .28); }
+.sq.chk { background: radial-gradient(circle, #ffb3bb 0%, #ef5b6b 60%, transparent 85%), var(--sq-lt) !important; }
+.sq:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; border-radius: 0; }
+.sq i { position: absolute; font-style: normal; font-size: clamp(9px, 1.2vw, 11px); font-weight: 600; pointer-events: none; opacity: .8; }
+.sq .rk { top: 3px; left: 5px; }
+.sq .fl { bottom: 2px; right: 5px; }
+.sq.lt i { color: var(--sq-dk); }
+.sq.dk i { color: var(--sq-lt); }
+.pc { font-size: clamp(28px, 6vw, 56px); line-height: 1; position: relative; z-index: 1; pointer-events: none; font-family: 'Segoe UI Symbol', 'DejaVu Sans', 'Noto Sans Symbols 2', serif; }
+.pc.w { color: #fff; text-shadow: 0 0 1px #0a1633, 0 1px 0 #0a1633, 1px 0 0 #0a1633, -1px 0 0 #0a1633, 0 -1px 0 #0a1633, 0 5px 8px rgba(10,22,51,.3); }
+.pc.b { color: #0a1633; text-shadow: 0 1px 0 rgba(255,255,255,.4), 0 5px 8px rgba(10,22,51,.3); }
+.side { display: flex; flex-direction: column; gap: 14px; }
+.code-panel { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.code-panel .row-btns { margin: 0; }
+.code { font-family: var(--mono); font-size: 28px; letter-spacing: .2em; font-weight: 600; color: var(--accent-ink); }
+.status { font-size: 17px; font-weight: 500; margin: 0; letter-spacing: -0.01em; }
+.moves { list-style: none; margin: 0; padding: 0; max-height: 240px; overflow-y: auto; display: grid; grid-template-columns: 1fr 1fr; font-family: var(--mono); font-size: 14px; }
+.moves li { display: contents; }
+.moves li span { padding: 5px 10px; }
+.moves li span em { font-style: normal; color: var(--muted); display: inline-block; min-width: 2.4em; }
+.moves li:nth-child(odd) span { background: rgba(255,255,255,.55); }
+.moves li.empty { display: block; grid-column: 1 / -1; color: var(--muted); padding: 4px 0; font-family: var(--font); }
+.promo { display: grid; grid-template-columns: repeat(4, 72px); gap: 10px; justify-content: center; }
+.promo .sq { border-radius: 18px; width: 72px; }
+.promo .sq:hover { box-shadow: inset 0 0 0 3px var(--accent); }
+
+/* ── Auth & account ─────────────────────────────────────────────────────── */
+.auth-page { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+.auth-card { padding: 30px; }
+.tabs { display: flex; gap: 2px; padding: 4px; border-radius: 999px; margin: 20px 0 24px; flex-wrap: wrap; background: rgba(10,22,51,.05); box-shadow: inset 0 1px 2px rgba(10,22,51,.06); }
+.tabs button { flex: 1 1 auto; min-height: 38px; border-radius: 999px; border: 0; background: none; color: var(--ink-2); font: 500 14px var(--font); cursor: pointer; padding: 0 12px; transition: background .25s var(--ease); }
+.tabs button.on { color: var(--ink); background: #fff; box-shadow: 0 1px 1px rgba(10,22,51,.06), 0 6px 16px -8px rgba(25,55,140,.45); font-weight: 600; }
+.mode-switch { display: flex; gap: 18px; margin-bottom: 18px; border-bottom: 1px solid var(--line); }
+.mode-switch button { background: none; border: 0; color: var(--muted); font: 500 15px var(--font); padding: 8px 0 11px; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.mode-switch button.on { color: var(--ink); border-color: var(--accent); }
+.auth-side h2 { font-size: 22px; margin-bottom: 16px; }
+.linklist { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 4px; }
+.linklist li { display: flex; flex-direction: column; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.linklist b { font-weight: 500; }
+.linklist span { color: var(--muted); font-size: 14px; }
+.acct-head { display: flex; align-items: center; gap: 20px; margin-bottom: 28px; flex-wrap: wrap; }
+.acct-head > div { flex: 1; }
+.acct-head h1 { margin-bottom: 8px; }
+.acct-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 16px; align-items: start; }
+.linked { list-style: none; margin: 0; padding: 0; }
+.linked li { display: flex; justify-content: space-between; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--line); }
+.linked li:last-child { border: 0; }
+.linked span { color: var(--muted); }
+.linked b, .linked a { text-align: right; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.linked a { color: var(--accent); }
+.steps { padding-left: 20px; margin: 0 0 12px; }
+.steps li { margin-bottom: 14px; color: var(--ink-2); }
+.steps li::marker { color: var(--muted); }
+.proof { display: flex; gap: 8px; align-items: center; margin: 8px 0; padding: 10px 12px; border-radius: 14px; background: rgba(255,255,255,.55); border: 1px dashed rgba(37,99,255,.35); }
+.proof code { background: none; padding: 0; flex: 1; font-size: 12.5px; }
+.gh-card { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 18px; background: rgba(255,255,255,.6); margin: 8px 0; }
+.gh-card p { margin: 0; }
+.gh-av { width: 46px; height: 46px; border-radius: 50%; box-shadow: 0 0 0 2px #fff; }
+.gh-meta { display: flex; flex-direction: column; }
+.gh-meta small { color: var(--muted); }
+.ver { font-size: 12px; font-weight: 600; padding: 2px 10px; border-radius: 999px; background: rgba(10,22,51,.07); color: var(--muted); margin-right: 6px; }
+.ver.ok { background: rgba(14,159,88,.12); color: #0b7d45; }
+.ver.bad { background: rgba(220,59,75,.12); color: var(--red); }
+.gh-row { display: flex; align-items: center; gap: 8px; justify-content: center; margin: 8px 0; flex-wrap: wrap; }
+.gh-row a { color: var(--accent); }
+.gh-mark { font-size: 12px; color: var(--muted); }
+.repo-name { font-size: 17px; font-weight: 600; }
+.repo-stats { display: flex; gap: 16px; flex-wrap: wrap; color: var(--muted); font-size: 14px; margin-bottom: 10px; }
+.repo-stats b { color: var(--ink); font-weight: 600; }
+.commits { list-style: none; padding: 0; margin: 0; }
+.commits li { padding: 8px 0; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 10px; }
+.commits a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.commits small { color: var(--muted); font-size: 12px; flex: none; }
+
+/* ── Modal & toasts ─────────────────────────────────────────────────────── */
+.modal-wrap { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 16px; background: rgba(30, 50, 110, .16); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); animation: fade .2s ease; }
+.modal { width: min(100%, 440px); max-height: 90vh; overflow-y: auto; border-radius: 30px; padding: 30px; background: rgba(255,255,255,.82); animation: pop .3s var(--ease); }
+.modal.wide { width: min(100%, 680px); }
+.modal-x { position: absolute; right: 14px; top: 14px; width: 34px; height: 34px; border-radius: 50%; border: 0; background: rgba(10,22,51,.06); color: var(--ink); font-size: 19px; cursor: pointer; z-index: 2; }
+.modal-x:hover { background: rgba(10,22,51,.12); }
+.profile { text-align: center; }
+.profile .av { margin-bottom: 14px; }
+.profile h2 { font-size: 26px; margin-bottom: 4px; }
+.profile .about { color: var(--ink-2); white-space: pre-wrap; overflow-wrap: anywhere; }
+.profile .idrow { justify-content: center; }
+@keyframes fade { from { opacity: 0; } }
+@keyframes pop { from { opacity: 0; transform: translateY(12px) scale(.96); } }
+#toasts { position: fixed; right: 18px; bottom: 18px; z-index: 120; display: flex; flex-direction: column; gap: 10px; width: min(380px, calc(100vw - 36px)); }
+.toast { display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 18px; border-radius: 22px; background: rgba(255,255,255,.86); animation: pop .3s var(--ease); }
+.toast span { flex: 1; overflow-wrap: anywhere; font-size: 15px; }
+.toast.err span { color: var(--red); }
+.toast .x { background: none; border: 0; color: var(--muted); font-size: 20px; cursor: pointer; width: 32px; height: 32px; }
+
+/* ── Footer ─────────────────────────────────────────────────────────────── */
+.foot { max-width: 1120px; width: 100%; margin: 20px auto 0; padding: 22px max(3vw, 16px) 30px; color: var(--muted); font-size: 13px; text-align: center; }
+.foot p { margin: 0; }
+body:has(.chat-layout, .dm-layout) .foot { display: none; }
+
+/* ── Responsive ─────────────────────────────────────────────────────────── */
+@media (max-width: 960px) {
+  .chess-wrap { grid-template-columns: 1fr; }
+  .board-col { width: min(100%, 620px, max(300px, calc(100vh - 230px))); }
+}
+@media (max-width: 760px) {
+  .bento, .lobby-grid, .auth-page { grid-template-columns: 1fr; }
+  .t-chess { grid-row: auto; }
+  .game-empty { grid-column: 1 / -1; }
+  .top { padding-top: 10px; }
+  /* backdrop-filter would trap the fixed tab bar inside the header, so the header goes near-solid here */
+  .top-inner { justify-content: space-between; -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(255,255,255,.9); }
+  #nav { position: fixed; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 60; margin: 0; padding: 6px;
+    background: rgba(255,255,255,.62); -webkit-backdrop-filter: blur(28px) saturate(170%); backdrop-filter: blur(28px) saturate(170%);
+    box-shadow: inset 0 1px 1px #fff, 0 0 0 1px rgba(255,255,255,.8), 0 18px 40px -14px rgba(25,55,140,.55); }
+  #nav a { flex-direction: column; gap: 2px; font-size: 11px; padding: 7px 14px; }
+  #nav a svg { width: 22px; height: 22px; }
+  #nav .badge { position: absolute; top: 2px; right: 8px; }
+  body { padding-bottom: 92px; }
+  #toasts { bottom: 100px; }
+  .chat-layout, .dm-layout { grid-template-columns: 1fr; height: calc(100vh - 170px); padding: 12px; }
+  .rooms { flex-direction: row; overflow-x: auto; padding: 6px; border-radius: 999px; }
+  .rooms-h, .room small { display: none; }
+  .room { flex: none; padding: 9px 16px; border-radius: 999px; }
+  .room.dm { margin: 0; }
+  .chat-layout { grid-template-rows: auto minmax(0, 1fr); }
+  .dm-layout .thread { display: none; }
+  .dm-layout.has-thread .convos { display: none; }
+  .dm-layout.has-thread .thread { display: flex; }
+  .back { display: block; }
+  .stage { height: calc(100vh - 230px); }
+  .play-bar .row-btns { margin: 0; }
+}
+@media (max-width: 560px) {
+  .relays, .me-name, .logo-text em { display: none; }
+  .me-btn { padding: 3px; }
+  .panel, .tile { padding: 18px; }
+  .bub { max-width: 88%; }
+  .thread-head .btn { display: none; }
+  .game-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .thumb span { font-size: 34px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+</style>
+</head>
+<body>
+<div class="sky" aria-hidden="true"><i class="orb o1"></i><i class="orb o2"></i><i class="orb o3"></i></div>
+
+<header class="top">
+  <div class="top-inner">
+    <a class="logo" href="#/" aria-label="BradGPT Games home">
+      <span class="logo-mark">♞&#xFE0E;</span>
+      <span class="logo-text">BradGPT <em>Games</em></span>
+    </a>
+    <nav id="nav" aria-label="Main">
+      <a href="#/games" data-sec="games"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="11" rx="5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 10.5v4M6 12.5h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="15.5" cy="11.5" r="1.1" fill="currentColor"/><circle cx="17.5" cy="13.8" r="1.1" fill="currentColor"/></svg><span>Games</span></a>
+      <a href="#/chess" data-sec="chess"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 20h9M9.5 17h6l-.8-5.5 2.3-2.2-1.3-4.3h-2.2L12 3.5 9.8 6.5C8 7.5 7 9.3 7 11l2.8-.5L9.5 17z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg><span>Chess</span></a>
+      <a href="#/chat" data-sec="chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4A1.5 1.5 0 0 1 4 14.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span>Chat</span></a>
+      <a href="#/dms" data-sec="dms"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m4.5 7 7.5 6 7.5-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span>Messages</span><span class="badge" id="dmBadge" hidden>0</span></a>
+    </nav>
+    <div class="right">
+      <span class="relays" id="relays" title="Nostr relays"><i></i><span>0/0</span></span>
+      <a class="gh" id="ghLink" target="_blank" rel="noopener" aria-label="GitHub repository">
+        <svg viewBox="0 0 16 16" width="17" height="17" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+        <span id="ghStars"></span>
+      </a>
+      <div class="auth-box" id="authBox"></div>
+    </div>
+  </div>
+</header>
+
+<main id="view">
+  <section class="band center"><div class="panel narrow loading"><span class="spinner"></span><p>Loading…</p></div></section>
+</main>
+
+<footer class="foot">
+  <p>BradGPT Games · Games from GitHub, chess, chat and DMs over Nostr · Public rooms and moves are public; DMs are encrypted.</p>
+</footer>
+
+<div id="toasts" aria-live="polite"></div>
+
+<script>
+  setTimeout(function () {
+    if (window.__bgReady) return;
+    document.getElementById('view').innerHTML = '<section class="band center"><div class="panel narrow"><h1>Couldn’t start</h1><p>BradGPT Games needs an internet connection to load its chess and crypto libraries. Check your connection and reload.</p></div></section>';
+  }, 12000);
+</script>
+<script type="module">
+import {
+  generateSecretKey, getPublicKey, finalizeEvent, verifyEvent, nip04, nip19,
+} from 'https://esm.sh/nostr-tools@2.7.2';
+
+import * as nip49 from 'https://esm.sh/nostr-tools@2.7.2/nip49';
+
+import { Chess } from 'https://esm.sh/chess.js@1.0.0';
+
+// ── config.js ──
+const __m_config = (() => {
+// ─── BradGPT Games configuration ────────────────────────────────────────────
+// Change GITHUB_REPO to your own "owner/repo" after you push this site to GitHub.
+const SITE_NAME = 'BradGPT Games';
+const GITHUB_REPO = 'BraxtonDev/BradGPTGames';
+const GITHUB_BRANCH = 'main';
+const GAMES_DIR = 'Games';            // Games/<Name>.html  → game called <Name>
+const THUMBS_DIR = 'GameThumbnails';  // GameThumbnails/<Name>.png|jpg|webp|gif|svg
+const USERS_FILE = 'Users/users.json';
+
+// Public address of the site (e.g. your GitHub Pages URL). Used for "Join" links in
+// chess invite DMs. Leave empty to use the current address when it's a web URL.
+const SITE_URL = '';
+
+function siteLink(hash) {
+  const base = SITE_URL || (/^https?:$/.test(location.protocol) ? location.origin + location.pathname : '');
+  return base ? base.replace(/#.*$/, '') + hash : '';
+}
+
+// Nostr relays used for accounts, chat, DMs, chess moves and scores.
+// Players can override these from their account page.
+const DEFAULT_RELAYS = [
+  'wss://relay.damus.io',
+  'wss://nos.lol',
+  'wss://relay.primal.net',
+  'wss://nostr.mom',
+];
+
+const APP_TAG = 'bradgptgames';
+
+const KIND = {
+  META: 0,          // profile
+  DM: 4,            // encrypted direct message (NIP-04)
+  CHANNEL_MSG: 42,  // public chat message (NIP-28)
+  APP_DATA: 30078,  // BradGPT ID account record (NIP-78)
+  CHESS: 8064,      // chess invite / move / resign / draw events
+};
+
+const ROOMS = [
+  { id: 'lobby', name: 'Lobby', blurb: 'Say hi to everyone on BradGPT Games' },
+  { id: 'chess', name: 'Chess talk', blurb: 'Openings, blunders and open challenges' },
+  { id: 'dev', name: 'Dev & GitHub', blurb: 'Feature ideas, bugs and pull requests' },
+];
+
+return { SITE_NAME, GITHUB_REPO, GITHUB_BRANCH, GAMES_DIR, THUMBS_DIR, USERS_FILE, SITE_URL, siteLink, DEFAULT_RELAYS, APP_TAG, KIND, ROOMS };
+})();
+
+// ── util.js ──
+const __m_util = (() => {
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ESC[c]);
+
+const now = () => Math.floor(Date.now() / 1000);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const isHex64 = (s) => typeof s === 'string' && /^[0-9a-f]{64}$/.test(s);
+const bytesToHex = (b) => Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
+const hexToBytes = (h) => Uint8Array.from(h.match(/../g), (x) => parseInt(x, 16));
+
+const store = {
+  get(k, d = null) {
+    try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; }
+  },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage full or blocked */ } },
+  del(k) { try { localStorage.removeItem(k); } catch { /* ignore */ } },
+};
+
+// Escapes text and turns http(s) URLs into safe links.
+function linkify(text) {
+  const s = String(text ?? '');
+  const re = /https?:\/\/[^\s<>"']+/g;
+  let out = '', last = 0, m;
+  while ((m = re.exec(s))) {
+    const url = m[0].replace(/[.,;:!?)\]]+$/, '');
+    out += esc(s.slice(last, m.index));
+    out += `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(url)}</a>`;
+    last = m.index + url.length;
+    re.lastIndex = last;
+  }
+  return out + esc(s.slice(last));
+}
+
+function timeAgo(ts) {
+  const d = now() - ts;
+  if (d < 60) return 'just now';
+  if (d < 3600) return `${Math.floor(d / 60)}m ago`;
+  if (d < 86400) return `${Math.floor(d / 3600)}h ago`;
+  if (d < 604800) return `${Math.floor(d / 86400)}d ago`;
+  return new Date(ts * 1000).toLocaleDateString();
+}
+
+function clock(ts) {
+  const d = new Date(ts * 1000);
+  const t = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  return d.toDateString() === new Date().toDateString() ? t : `${d.toLocaleDateString([], { month: 'short', day: 'numeric' })}, ${t}`;
+}
+
+function randomCode(n = 6) {
+  const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  return Array.from(crypto.getRandomValues(new Uint8Array(n)), (x) => A[x % A.length]).join('');
+}
+
+async function sha256hex(str) {
+  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+  return bytesToHex(new Uint8Array(d));
+}
+
+function emitter() {
+  const subs = new Set();
+  return {
+    on(f) { subs.add(f); return () => subs.delete(f); },
+    emit(...a) { subs.forEach((f) => { try { f(...a); } catch (e) { console.error(e); } }); },
+  };
+}
+
+function toast(msg, opts = {}) {
+  const box = document.getElementById('toasts');
+  const t = document.createElement('div');
+  t.className = 'toast ' + (opts.type || '');
+  t.setAttribute('role', 'status');
+  const span = document.createElement('span');
+  span.textContent = msg;
+  t.append(span);
+  if (opts.action) {
+    const b = document.createElement('button');
+    b.className = 'btn sm primary';
+    b.textContent = opts.action;
+    b.onclick = () => { opts.onAction?.(); t.remove(); };
+    t.append(b);
+  }
+  const x = document.createElement('button');
+  x.className = 'x';
+  x.textContent = '×';
+  x.setAttribute('aria-label', 'Dismiss');
+  x.onclick = () => t.remove();
+  t.append(x);
+  box.append(t);
+  setTimeout(() => t.remove(), opts.timeout ?? 5000);
+}
+
+function modal(html, { onClose, wide } = {}) {
+  const wrap = document.createElement('div');
+  wrap.className = 'modal-wrap';
+  wrap.innerHTML = `<div class="modal ${wide ? 'wide' : ''}" role="dialog" aria-modal="true"><button class="modal-x" aria-label="Close">×</button>${html}</div>`;
+  const onKey = (e) => { if (e.key === 'Escape') close(); };
+  function close() {
+    if (!wrap.isConnected) return;
+    wrap.remove();
+    document.removeEventListener('keydown', onKey);
+    onClose?.();
+  }
+  wrap.addEventListener('click', (e) => {
+    if (e.target === wrap || e.target.closest('.modal-x')) close();
+  });
+  document.addEventListener('keydown', onKey);
+  document.body.append(wrap);
+  wrap.querySelector('input,textarea,button:not(.modal-x)')?.focus();
+  return { el: wrap.querySelector('.modal'), close };
+}
+
+function confirmBox(title, body, ok = 'Confirm', danger = false) {
+  return new Promise((resolve) => {
+    let done = false;
+    const m = modal(
+      `<h2>${esc(title)}</h2><p>${esc(body)}</p><div class="row-btns end"><button class="btn ghost" data-no>Cancel</button><button class="btn ${danger ? 'danger' : 'primary'}" data-yes>${esc(ok)}</button></div>`,
+      { onClose: () => { if (!done) resolve(false); } },
+    );
+    m.el.querySelector('[data-no]').onclick = () => m.close();
+    m.el.querySelector('[data-yes]').onclick = () => { done = true; resolve(true); m.close(); };
+  });
+}
+
+async function copyText(text, label = 'Copied to clipboard') {
+  try {
+    await navigator.clipboard.writeText(text);
+    toast(label);
+  } catch {
+    const m = modal(`<h2>Copy this</h2><textarea class="copybox" readonly></textarea>`);
+    const ta = m.el.querySelector('textarea');
+    ta.value = text;
+    ta.select();
+  }
+}
+
+const signInPrompt = (msg) => `
+  <section class="band center"><div class="panel narrow">
+    <h1>Sign in first</h1><p>${esc(msg)}</p>
+    <div class="row-btns"><a class="btn primary" href="#/signin" data-return>Sign in or create a BradGPT ID</a></div>
+  </div></section>`;
+
+return { $, $$, esc, now, sleep, isHex64, bytesToHex, hexToBytes, store, linkify, timeAgo, clock, randomCode, sha256hex, emitter, toast, modal, confirmBox, copyText, signInPrompt };
+})();
+
+// ── nostr.js ──
+const __m_nostr = (() => {
+// Minimal Nostr relay pool + signers. Crypto comes from nostr-tools.
+
+
+const { DEFAULT_RELAYS } = __m_config;
+const { store, now, emitter } = __m_util;
+
+
+
+function getRelayUrls() {
+  const r = store.get('bg.relays');
+  return Array.isArray(r) && r.length ? r : DEFAULT_RELAYS;
+}
+
+function matches(f, ev) {
+  if (f.ids && !f.ids.includes(ev.id)) return false;
+  if (f.kinds && !f.kinds.includes(ev.kind)) return false;
+  if (f.authors && !f.authors.includes(ev.pubkey)) return false;
+  if (f.since && ev.created_at < f.since) return false;
+  if (f.until && ev.created_at > f.until) return false;
+  for (const k in f) {
+    if (k[0] !== '#') continue;
+    const name = k.slice(1), vals = f[k];
+    if (!Array.isArray(ev.tags) || !ev.tags.some((t) => t[0] === name && vals.includes(t[1]))) return false;
+  }
+  return true;
+}
+
+function safeVerify(ev) {
+  try { return verifyEvent(ev); } catch { return false; }
+}
+
+class Relay {
+  constructor(url, pool) {
+    Object.assign(this, { url, pool, subs: new Map(), queue: [], pending: new Map(), status: 'connecting', retry: 0, dead: false });
+    this.connect();
+  }
+
+  connect() {
+    if (this.dead) return;
+    let ws;
+    try { ws = new WebSocket(this.url); } catch { this.status = 'error'; this.pool.statusChanged(); return this.reconnect(); }
+    this.ws = ws;
+    this.status = 'connecting';
+    this.pool.statusChanged();
+    ws.onopen = () => {
+      this.status = 'open';
+      this.retry = 0;
+      this.pool.statusChanged();
+      for (const [id, s] of this.subs) this.raw(['REQ', id, ...s.filters]);
+      const q = this.queue;
+      this.queue = [];
+      q.forEach((m) => this.raw(m));
+    };
+    ws.onmessage = (e) => this.onMessage(e.data);
+    ws.onclose = () => {
+      if (this.ws !== ws) return;
+      this.status = 'closed';
+      this.pool.statusChanged();
+      this.reconnect();
+    };
+    ws.onerror = () => {};
+  }
+
+  reconnect() {
+    if (this.dead) return;
+    const d = Math.min(30000, 1000 * 2 ** this.retry++);
+    setTimeout(() => this.connect(), d);
+  }
+
+  raw(m) { try { this.ws.send(JSON.stringify(m)); } catch { /* socket gone */ } }
+
+  send(m) {
+    if (this.ws?.readyState === 1) this.raw(m);
+    else if (this.queue.length < 200) this.queue.push(m);
+  }
+
+  onMessage(data) {
+    let m;
+    try { m = JSON.parse(data); } catch { return; }
+    if (!Array.isArray(m)) return;
+    const [t, a, b, c] = m;
+    const s = this.subs.get(a);
+    if (t === 'EVENT' && s) s.onevent(b);
+    else if ((t === 'EOSE' || t === 'CLOSED') && s) s.oneose(this.url);
+    else if (t === 'OK') {
+      const p = this.pending.get(a);
+      if (p) { this.pending.delete(a); p(!!b, c || ''); }
+    }
+  }
+
+  req(id, filters, h) {
+    this.subs.set(id, { filters, ...h });
+    if (this.ws?.readyState === 1) this.raw(['REQ', id, ...filters]);
+  }
+
+  unreq(id) {
+    if (this.subs.delete(id) && this.ws?.readyState === 1) this.raw(['CLOSE', id]);
+  }
+
+  publish(ev) {
+    return new Promise((res) => {
+      const t = setTimeout(() => { this.pending.delete(ev.id); res({ ok: false, msg: 'timed out' }); }, 9000);
+      this.pending.set(ev.id, (ok, msg) => { clearTimeout(t); res({ ok, msg }); });
+      this.send(['EVENT', ev]);
+    });
+  }
+
+  close() { this.dead = true; try { this.ws?.close(); } catch { /* ignore */ } }
+}
+
+class Pool {
+  constructor(urls) {
+    this.relays = new Map();
+    this.subs = new Map();
+    this.seq = 0;
+    this.status = emitter();
+    urls.forEach((u) => this.relays.set(u, new Relay(u, this)));
+  }
+
+  statusChanged() {
+    clearTimeout(this._st);
+    this._st = setTimeout(() => this.status.emit(this.summary()), 60);
+  }
+
+  summary() {
+    const all = [...this.relays.values()];
+    return { open: all.filter((r) => r.status === 'open').length, total: all.length, list: all.map((r) => ({ url: r.url, status: r.status })) };
+  }
+
+  // Subscribe across every relay; events are de-duplicated, filter-checked and signature-verified.
+  subscribe(filters, h = {}, opts = {}) {
+    const id = 'bg' + (++this.seq).toString(36) + Math.random().toString(36).slice(2, 6);
+    const seen = new Set(), eosed = new Set();
+    let done = false;
+    const finish = () => { if (!done) { done = true; clearTimeout(timer); h.oneose?.(); } };
+    const timer = setTimeout(finish, opts.eoseTimeout ?? 4500);
+    const handlers = {
+      onevent: (ev) => {
+        if (!ev || typeof ev.id !== 'string' || seen.has(ev.id)) return;
+        seen.add(ev.id);
+        if (!filters.some((f) => matches(f, ev)) || !safeVerify(ev)) return;
+        h.onevent?.(ev);
+      },
+      oneose: (url) => {
+        eosed.add(url);
+        const open = [...this.relays.values()].filter((r) => r.status === 'open').length;
+        if (eosed.size >= Math.max(1, open)) finish();
+      },
+    };
+    this.subs.set(id, handlers);
+    for (const r of this.relays.values()) r.req(id, filters, handlers);
+    return {
+      close: () => {
+        clearTimeout(timer);
+        this.subs.delete(id);
+        for (const r of this.relays.values()) r.unreq(id);
+      },
+    };
+  }
+
+  query(filters, { timeout = 4500 } = {}) {
+    return new Promise((resolve) => {
+      const out = [];
+      const sub = this.subscribe(filters, {
+        onevent: (e) => out.push(e),
+        oneose: () => { setTimeout(() => sub.close(), 0); resolve(out); },
+      }, { eoseTimeout: timeout });
+    });
+  }
+
+  // Feed our own new events to open subscriptions straight away (optimistic UI).
+  dispatchLocal(ev) {
+    for (const h of [...this.subs.values()]) h.onevent(ev);
+  }
+
+  publish(ev) {
+    this.dispatchLocal(ev);
+    const rs = [...this.relays.values()];
+    return new Promise((resolve, reject) => {
+      if (!rs.length) return reject(new Error('No relays configured'));
+      let done = 0, ok = false;
+      const errs = [];
+      rs.forEach((r) => r.publish(ev).then((res) => {
+        done++;
+        if (res.ok && !ok) { ok = true; resolve(r.url); } else if (!res.ok) errs.push(`${r.url.replace('wss://', '')}: ${res.msg}`);
+        if (done === rs.length && !ok) reject(new Error(errs.join('; ') || 'No relay accepted the event'));
+      }));
+    });
+  }
+}
+
+const pool = new Pool(getRelayUrls());
+
+// ─── Signers ────────────────────────────────────────────────────────────────
+class LocalSigner {
+  constructor(sk) {
+    this.sk = sk;
+    this.pubkey = getPublicKey(sk);
+    this.type = 'local';
+  }
+  async sign(t) { return finalizeEvent({ created_at: now(), tags: [], content: '', ...t }, this.sk); }
+  encrypt(pk, text) { return nip04.encrypt(this.sk, pk, text); }
+  decrypt(pk, data) { return nip04.decrypt(this.sk, pk, data); }
+}
+
+class ExtensionSigner {
+  async init() {
+    if (!window.nostr) throw new Error('No Nostr extension found. Try Alby, nos2x or Nostash.');
+    this.pubkey = await window.nostr.getPublicKey();
+    this.type = 'nip07';
+    return this;
+  }
+  sign(t) { return window.nostr.signEvent({ created_at: now(), tags: [], content: '', ...t }); }
+  encrypt(pk, text) {
+    if (!window.nostr.nip04) throw new Error('Your extension does not support encrypted DMs.');
+    return window.nostr.nip04.encrypt(pk, text);
+  }
+  decrypt(pk, data) {
+    if (!window.nostr.nip04) throw new Error('Your extension does not support encrypted DMs.');
+    return window.nostr.nip04.decrypt(pk, data);
+  }
+}
+
+const npub = (pk) => nip19.npubEncode(pk);
+
+return { generateSecretKey, getPublicKey, nip19, nip49, getRelayUrls, pool, LocalSigner, ExtensionSigner, npub };
+})();
+
+// ── profiles.js ──
+const __m_profiles = (() => {
+// Profile (kind 0) cache with batched lookups and live DOM repainting.
+const { pool, nip19 } = __m_nostr;
+const { store, esc, emitter, isHex64 } = __m_util;
+
+const MAX = 600;
+const cache = new Map(Object.entries(store.get('bg.profiles', {})));
+const known = new Map(Object.entries(store.get('bg.known', {}))); // pubkey -> last interaction
+const requested = new Set();
+const pending = new Set();
+let timer = null, saveTimer = null, knownTimer = null;
+const profileUpdated = emitter();
+
+function shortKey(pk) {
+  try { const n = nip19.npubEncode(pk); return `${n.slice(0, 10)}…${n.slice(-4)}`; } catch { return String(pk).slice(0, 8); }
+}
+
+function getProfile(pk) {
+  if (!isHex64(pk)) return null;
+  if (!requested.has(pk)) {
+    requested.add(pk);
+    pending.add(pk);
+    clearTimeout(timer);
+    timer = setTimeout(flush, 200);
+  }
+  return cache.get(pk) || null;
+}
+
+function flush() {
+  const list = [...pending];
+  pending.clear();
+  for (let i = 0; i < list.length; i += 150) {
+    const authors = list.slice(i, i + 150);
+    const sub = pool.subscribe([{ kinds: [0], authors }], { onevent: ingest, oneose: () => sub.close() }, { eoseTimeout: 6000 });
+  }
+}
+
+const str = (v, n = 200) => (typeof v === 'string' ? v.slice(0, n) : '');
+
+function ingest(ev) {
+  if (ev.kind !== 0) return;
+  const old = cache.get(ev.pubkey);
+  if (old && old.created_at >= ev.created_at) return;
+  let c;
+  try { c = JSON.parse(ev.content); } catch { return; }
+  if (!c || typeof c !== 'object') return;
+  const gh = (ev.tags || []).find((t) => t[0] === 'i' && typeof t[1] === 'string' && t[1].startsWith('github:'));
+  const login = gh ? gh[1].slice(7) : '';
+  const p = {
+    name: str(c.name, 60),
+    display_name: str(c.display_name || c.displayName, 60),
+    picture: str(c.picture, 400),
+    about: str(c.about, 500),
+    nip05: str(c.nip05, 100),
+    github: /^[A-Za-z0-9-]{1,39}$/.test(login) ? { login, proof: str(gh[2], 64) } : null,
+    created_at: ev.created_at,
+  };
+  cache.set(ev.pubkey, p);
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(save, 1000);
+  paint(ev.pubkey);
+  profileUpdated.emit(ev.pubkey, p);
+}
+
+function save() {
+  const entries = [...cache.entries()].sort((a, b) => (known.get(b[0]) || 0) - (known.get(a[0]) || 0)).slice(0, MAX);
+  store.set('bg.profiles', Object.fromEntries(entries));
+}
+
+function displayName(pk) {
+  const p = getProfile(pk);
+  return (p && (p.display_name || p.name)) || shortKey(pk);
+}
+
+const hue = (pk) => parseInt(String(pk).slice(0, 6), 16) % 360 || 0;
+const safeImg = (u) => (/^https:\/\/[^\s"'<>]+$/i.test(u || '') ? u : '');
+
+function pictureOf(pk) {
+  const p = cache.get(pk);
+  return safeImg(p?.picture) || (p?.github ? `https://github.com/${p.github.login}.png?size=96` : '');
+}
+
+function avInner(pk) {
+  const n = displayName(pk).replace(/^npub1/, '');
+  const letter = esc(([...n][0] || '?').toUpperCase());
+  const pic = pictureOf(pk);
+  return `<b>${letter}</b>${pic ? `<img src="${esc(pic)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}`;
+}
+
+function avatar(pk, size = 36) {
+  getProfile(pk);
+  return `<span class="av" data-av="${esc(pk)}" style="--h:${hue(pk)};--s:${size}px">${avInner(pk)}</span>`;
+}
+
+function nameTag(pk, cls = '') {
+  return `<span class="nm ${cls}" data-nm="${esc(pk)}">${esc(displayName(pk))}</span>`;
+}
+
+function paint(pk) {
+  document.querySelectorAll(`[data-av="${pk}"]`).forEach((e) => { e.innerHTML = avInner(pk); });
+  document.querySelectorAll(`[data-nm="${pk}"]`).forEach((e) => { e.textContent = displayName(pk); });
+}
+
+// People this browser has interacted with (chat, DMs, games) — used for pickers.
+function remember(pk, ts = Math.floor(Date.now() / 1000)) {
+  if (!isHex64(pk)) return;
+  if ((known.get(pk) || 0) >= ts) return;
+  known.set(pk, ts);
+  clearTimeout(knownTimer);
+  knownTimer = setTimeout(() => {
+    const top = [...known.entries()].sort((a, b) => b[1] - a[1]).slice(0, 400);
+    store.set('bg.known', Object.fromEntries(top));
+  }, 1500);
+}
+
+function recentPeople(n = 8, exclude = null) {
+  return [...known.entries()].filter(([pk]) => pk !== exclude).sort((a, b) => b[1] - a[1]).slice(0, n).map(([pk]) => pk);
+}
+
+function searchPeople(q, exclude = null, n = 8) {
+  q = q.trim().toLowerCase().replace(/^@/, '');
+  if (!q) return recentPeople(n, exclude);
+  const out = [];
+  const pool = new Set([...known.keys(), ...cache.keys()]);
+  for (const pk of pool) {
+    if (pk === exclude) continue;
+    const p = cache.get(pk);
+    const hay = [p?.name, p?.display_name, p?.nip05, p?.github?.login].filter(Boolean).join(' ').toLowerCase();
+    if (hay.includes(q)) out.push(pk);
+  }
+  return out.sort((a, b) => (known.get(b) || 0) - (known.get(a) || 0)).slice(0, n);
+}
+
+return { profileUpdated, shortKey, getProfile, ingest, displayName, pictureOf, avatar, nameTag, remember, recentPeople, searchPeople };
+})();
+
+// ── github.js ──
+const __m_github = (() => {
+// GitHub: repo info, games + thumbnails from the repo, the Users/users.json registry,
+// and gist-based identity proofs (older NIP-39 style links).
+const { GITHUB_REPO, GITHUB_BRANCH, GAMES_DIR, THUMBS_DIR, USERS_FILE } = __m_config;
+
+const API = 'https://api.github.com';
+
+async function gh(path, ttl = 600) {
+  const key = 'bg.gh.' + path;
+  if (ttl > 0) {
+    try {
+      const c = JSON.parse(sessionStorage.getItem(key));
+      if (c && Date.now() - c.t < ttl * 1000) return c.v;
+    } catch { /* no cache */ }
+  }
+  const r = await fetch(API + path, { headers: { Accept: 'application/vnd.github+json' } });
+  if (!r.ok) {
+    const e = new Error(r.status === 404 ? 'Not found on GitHub' : r.status === 403 ? 'GitHub rate limit reached, try again in a bit' : `GitHub error ${r.status}`);
+    e.status = r.status;
+    throw e;
+  }
+  const v = await r.json();
+  try { sessionStorage.setItem(key, JSON.stringify({ t: Date.now(), v })); } catch { /* ignore */ }
+  return v;
+}
+
+const enc = (path) => path.split('/').map(encodeURIComponent).join('/');
+const repoUrl = `https://github.com/${GITHUB_REPO}`;
+const rawUrl = (sha, path) => `https://raw.githubusercontent.com/${GITHUB_REPO}/${sha}/${enc(path)}`;
+const cdnUrl = (sha, path) => `https://cdn.jsdelivr.net/gh/${GITHUB_REPO}@${sha}/${enc(path)}`;
+const blobUrl = (path) => `${repoUrl}/blob/${GITHUB_BRANCH}/${enc(path)}`;
+
+const getRepo = () => gh(`/repos/${GITHUB_REPO}`);
+const getCommits = () => gh(`/repos/${GITHUB_REPO}/commits?per_page=4`);
+const getUser = (login) => gh(`/users/${encodeURIComponent(login)}`);
+
+// Latest commit on the branch; everything else is pinned to it so caches never go stale.
+async function getHead(force = false) {
+  const c = await gh(`/repos/${GITHUB_REPO}/commits/${GITHUB_BRANCH}`, force ? 0 : 120);
+  return { sha: c.sha, tree: c.commit.tree.sha };
+}
+
+async function getPaths(force = false) {
+  const h = await getHead(force);
+  const t = await gh(`/repos/${GITHUB_REPO}/git/trees/${h.tree}?recursive=1`, 86400);
+  return { sha: h.sha, paths: t.tree.filter((x) => x.type === 'blob').map((x) => x.path) };
+}
+
+const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+async function getGames(force = false) {
+  const { sha, paths } = await getPaths(force);
+  const thumbRe = new RegExp(`^${esc(THUMBS_DIR)}/([^/]+)\\.(png|jpe?g|webp|gif|svg|avif)$`, 'i');
+  const gameRe = new RegExp(`^${esc(GAMES_DIR)}/([^/]+)\\.html?$`, 'i');
+  const thumbs = new Map();
+  for (const p of paths) { const m = p.match(thumbRe); if (m) thumbs.set(m[1].toLowerCase(), p); }
+  return paths.map((p) => p.match(gameRe)).filter(Boolean).map((m) => {
+    const th = thumbs.get(m[1].toLowerCase());
+    return { name: m[1], path: m[0], sha, thumb: th ? cdnUrl(sha, th) : null };
+  }).sort((a, b) => a.name.localeCompare(b.name));
+}
+
+// Game HTML from the repo, with a <base> so its relative images/scripts load from the CDN.
+async function getGameHtml(game) {
+  const r = await fetch(rawUrl(game.sha, game.path));
+  if (!r.ok) throw new Error(`Couldn't load ${game.name} (${r.status})`);
+  const html = await r.text();
+  const base = `<base href="${cdnUrl(game.sha, GAMES_DIR + '/')}">`;
+  return /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (h) => h + base) : base + html;
+}
+
+async function getUsersFile(force = false) {
+  const { sha } = await getHead(force);
+  const r = await fetch(rawUrl(sha, USERS_FILE));
+  if (!r.ok) return [];
+  const txt = (await r.text()).trim();
+  try { const j = txt ? JSON.parse(txt) : []; return Array.isArray(j) ? j : []; } catch { return []; }
+}
+
+function registerIssueUrl(username, body) {
+  return `${repoUrl}/issues/new?title=${encodeURIComponent(`Register: ${username}`)}&body=${encodeURIComponent(body)}`;
+}
+
+function gistIdFrom(input) {
+  const m = String(input || '').trim().match(/(?:gist\.github\.com\/(?:[^/]+\/)?)?([0-9a-f]{20,40})\b/i);
+  return m ? m[1] : null;
+}
+
+const proofText = (npub) => `Verifying that I control the following Nostr public key: ${npub}`;
+
+async function verifyGist(login, gistId, npub) {
+  if (!/^[0-9a-f]{20,40}$/i.test(gistId || '')) return false;
+  const g = await gh(`/gists/${gistId}`, 3600);
+  if (!g.owner || g.owner.login.toLowerCase() !== login.toLowerCase()) return false;
+  return Object.values(g.files || {}).some((f) => (f.content || '').includes(npub));
+}
+
+return { repoUrl, rawUrl, cdnUrl, blobUrl, getRepo, getCommits, getUser, getHead, getGames, getGameHtml, getUsersFile, registerIssueUrl, gistIdFrom, proofText, verifyGist };
+})();
+
+// ── registry.js ──
+const __m_registry = (() => {
+// The user registry: Users/users.json in the GitHub repo.
+// Entries look like { "username": "brad", "npub": "npub1…", "github": "BraxtonDev", "joined": "2026-12-11" }
+// and are added by the repo's "Register BradGPT user" GitHub Action, so the github field
+// is always the real GitHub account that asked to register.
+const { getUsersFile } = __m_github;
+const { nip19 } = __m_nostr;
+const { emitter } = __m_util;
+
+let cache = null, at = 0, inflight = null;
+const registryChanged = emitter();
+
+function clean(list) {
+  return list.map((u) => {
+    if (!u || typeof u !== 'object') return null;
+    const username = String(u.username || ''), github = String(u.github || ''), npub = String(u.npub || '');
+    if (!/^[A-Za-z0-9_]{3,20}$/.test(username) || !/^[A-Za-z0-9-]{1,39}$/.test(github)) return null;
+    let pubkey = null;
+    try { const d = nip19.decode(npub); if (d.type === 'npub') pubkey = d.data; } catch { return null; }
+    return { username, github, npub, pubkey, joined: String(u.joined || '').slice(0, 10) };
+  }).filter(Boolean);
+}
+
+function loadRegistry(force = false) {
+  if (!force && cache && Date.now() - at < 120000) return Promise.resolve(cache);
+  if (inflight && !force) return inflight;
+  inflight = getUsersFile(force).then((list) => {
+    cache = clean(list);
+    at = Date.now();
+    registryChanged.emit(cache);
+    return cache;
+  }).catch(() => cache || []).finally(() => { inflight = null; });
+  return inflight;
+}
+
+const registered = () => cache || [];
+const cachedByPubkey = (pk) => (cache || []).find((u) => u.pubkey === pk) || null;
+const byPubkey = async (pk) => (await loadRegistry()).find((u) => u.pubkey === pk) || null;
+const byUsername = async (name) => (await loadRegistry()).find((u) => u.username.toLowerCase() === String(name).toLowerCase()) || null;
+
+return { registryChanged, loadRegistry, registered, cachedByPubkey, byPubkey, byUsername };
+})();
+
+// ── auth.js ──
+const __m_auth = (() => {
+// BradGPT ID accounts, Nostr extension sign-in, secret-key sign-in and guests.
+//
+// A BradGPT ID is a username + password. Behind it is a Nostr keypair whose secret
+// key is encrypted with the password (NIP-49, scrypt + XChaCha20). The encrypted key
+// is kept in this browser and, if the player opts in, backed up to relays as a
+// NIP-78 app-data record so they can sign in on any device with username + password.
+const { pool, LocalSigner, ExtensionSigner, generateSecretKey, getPublicKey, nip19, nip49 } = __m_nostr;
+const { store, emitter, bytesToHex, hexToBytes, now, sleep } = __m_util;
+const { KIND, APP_TAG, GITHUB_REPO, USERS_FILE } = __m_config;
+const { ingest } = __m_profiles;
+const { byUsername } = __m_registry;
+const { registerIssueUrl } = __m_github;
+
+const session = { pubkey: null, signer: null, method: null, username: null };
+const authChanged = emitter();
+
+const ACC_D = 'bradgpt-games/account';
+const idTag = (name) => 'bradgpt-id-' + name.toLowerCase();
+const USER_RE = /^[A-Za-z0-9_]{3,20}$/;
+
+function begin(signer, method, username = null, remember = true, sk = null) {
+  Object.assign(session, { pubkey: signer.pubkey, signer, method, username });
+  store.set('bg.session', { method, username, pubkey: signer.pubkey });
+  try { sessionStorage.removeItem('bg.sk'); localStorage.removeItem('bg.sk'); } catch { /* ignore */ }
+  if (sk) {
+    try { (remember ? localStorage : sessionStorage).setItem('bg.sk', bytesToHex(sk)); } catch { /* ignore */ }
+  }
+  authChanged.emit(session);
+}
+
+async function restore() {
+  const s = store.get('bg.session');
+  if (!s) return;
+  if (s.method === 'nip07') {
+    for (let i = 0; i < 20 && !window.nostr; i++) await sleep(100);
+    if (!window.nostr) return;
+    try {
+      const sg = await new ExtensionSigner().init();
+      Object.assign(session, { pubkey: sg.pubkey, signer: sg, method: 'nip07', username: s.username || null });
+      authChanged.emit(session);
+    } catch { /* user declined */ }
+    return;
+  }
+  let hex = null;
+  try { hex = sessionStorage.getItem('bg.sk') || localStorage.getItem('bg.sk'); } catch { /* ignore */ }
+  if (!hex || !/^[0-9a-f]{64}$/.test(hex)) return;
+  const sg = new LocalSigner(hexToBytes(hex));
+  Object.assign(session, { pubkey: sg.pubkey, signer: sg, method: s.method, username: s.username || null });
+  authChanged.emit(session);
+}
+
+async function publishEvent(kind, content, tags = []) {
+  if (!session.signer) throw new Error('Sign in first.');
+  const ev = await session.signer.sign({ kind, content, tags, created_at: now() });
+  if (ev.kind === 0) ingest(ev);
+  await pool.publish(ev);
+  return ev;
+}
+
+async function accountRecords(username) {
+  return pool.query([{ kinds: [KIND.APP_DATA], '#t': [idTag(username)], limit: 20 }], { timeout: 5000 });
+}
+
+async function lookupUsername(username) {
+  if (!USER_RE.test(username)) return null;
+  const reg = await byUsername(username).catch(() => null);
+  if (reg) return reg.pubkey; // Users/users.json is the source of truth
+  const local = store.get('bg.accounts', {})[username.toLowerCase()];
+  if (local) return local.pubkey;
+  const evs = await accountRecords(username);
+  evs.sort((a, b) => a.created_at - b.created_at);
+  return evs[0]?.pubkey || null;
+}
+
+function accountRecord(username, ncryptsec) {
+  return JSON.stringify({ app: 'bradgpt-games', username, created: now(), ...(ncryptsec ? { ncryptsec } : {}) });
+}
+
+function recordTags(username) {
+  return [['d', ACC_D], ['t', idTag(username)], ['t', APP_TAG]];
+}
+
+async function ensureFree(username) {
+  const local = store.get('bg.accounts', {});
+  if (local[username.toLowerCase()]) throw new Error('That BradGPT ID already exists on this device. Sign in instead.');
+  const reg = await byUsername(username).catch(() => null);
+  if (reg && reg.pubkey !== session.pubkey) throw new Error(`"${username}" is registered to GitHub @${reg.github}. Try another name.`);
+  const taken = (await accountRecords(username)).filter((e) => e.pubkey !== session.pubkey);
+  if (taken.length) throw new Error(`"${username}" is already taken. Try another name.`);
+}
+
+function checkPassword(password, backup) {
+  const min = backup ? 12 : 8;
+  if (password.length < min) {
+    throw new Error(backup ? 'Cloud backup needs a password of at least 12 characters.' : 'Use a password of at least 8 characters.');
+  }
+}
+
+async function signUp({ username, password, backup = true, remember = true }) {
+  username = username.trim();
+  if (!USER_RE.test(username)) throw new Error('Usernames are 3–20 letters, numbers or underscores.');
+  checkPassword(password, backup);
+  await ensureFree(username);
+  await sleep(20);
+  const sk = generateSecretKey();
+  const ncryptsec = nip49.encrypt(sk, password);
+  const signer = new LocalSigner(sk);
+  const local = store.get('bg.accounts', {});
+  local[username.toLowerCase()] = { username, pubkey: signer.pubkey, ncryptsec, created: now() };
+  store.set('bg.accounts', local);
+  begin(signer, 'bradgpt', username, remember, sk);
+  await Promise.allSettled([
+    publishEvent(KIND.APP_DATA, accountRecord(username, backup ? ncryptsec : null), recordTags(username)),
+    publishEvent(KIND.META, JSON.stringify({ name: username, display_name: username, about: 'Player on BradGPT Games' })),
+  ]);
+  return signer.pubkey;
+}
+
+async function signIn({ username, password, remember = true }) {
+  username = username.trim();
+  if (!USER_RE.test(username)) throw new Error('Enter your BradGPT ID username.');
+  const lower = username.toLowerCase();
+  const local = store.get('bg.accounts', {});
+  if (local[lower]) {
+    let sk;
+    try { sk = nip49.decrypt(local[lower].ncryptsec, password); } catch { throw new Error('Wrong password.'); }
+    return begin(new LocalSigner(sk), 'bradgpt', local[lower].username, remember, sk);
+  }
+  // If the name is in Users/users.json, only that key's records count (stops impostors).
+  const reg = await byUsername(username).catch(() => null);
+  const evs = (await accountRecords(username)).filter((e) => !reg || e.pubkey === reg.pubkey).sort((a, b) => a.created_at - b.created_at);
+  if (!evs.length) throw new Error(reg ? 'This BradGPT ID has no cloud backup. Sign in on the device where you made it, or use your secret key.' : 'No BradGPT ID with that name. Want to create it?');
+  let hasBackup = false, extOnly = false;
+  for (const ev of evs) {
+    let rec;
+    try { rec = JSON.parse(ev.content); } catch { continue; }
+    if (rec.ext) extOnly = true;
+    if (typeof rec.ncryptsec !== 'string') continue;
+    hasBackup = true;
+    let sk;
+    try { sk = nip49.decrypt(rec.ncryptsec, password); } catch { continue; }
+    if (getPublicKey(sk) !== ev.pubkey) continue;
+    local[lower] = { username: rec.username || username, pubkey: ev.pubkey, ncryptsec: rec.ncryptsec, created: rec.created };
+    store.set('bg.accounts', local);
+    return begin(new LocalSigner(sk), 'bradgpt', rec.username || username, remember, sk);
+  }
+  if (hasBackup) throw new Error('Wrong password.');
+  if (extOnly) throw new Error('This BradGPT ID signs in with a Nostr extension. Use the "Nostr extension" tab.');
+  throw new Error('This BradGPT ID has no cloud backup. Sign in on the device where you made it, or use your secret key.');
+}
+
+async function signInExtension() {
+  const s = await new ExtensionSigner().init();
+  let username = null;
+  try {
+    const evs = await pool.query([{ kinds: [KIND.APP_DATA], authors: [s.pubkey], '#d': [ACC_D] }], { timeout: 3000 });
+    username = JSON.parse(evs.sort((a, b) => b.created_at - a.created_at)[0]?.content || '{}').username || null;
+  } catch { /* no record */ }
+  begin(s, 'nip07', username);
+}
+
+function signInKey(input, remember = true) {
+  input = input.trim();
+  let sk;
+  if (input.startsWith('nsec1')) {
+    const d = nip19.decode(input);
+    if (d.type !== 'nsec') throw new Error('That is not an nsec key.');
+    sk = d.data;
+  } else if (/^[0-9a-f]{64}$/i.test(input)) {
+    sk = hexToBytes(input.toLowerCase());
+  } else {
+    throw new Error('Paste an nsec1… key or a 64-character hex secret key.');
+  }
+  begin(new LocalSigner(sk), 'key', null, remember, sk);
+}
+
+async function signInGuest() {
+  const sk = generateSecretKey();
+  const s = new LocalSigner(sk);
+  const name = 'guest_' + s.pubkey.slice(0, 5);
+  begin(s, 'guest', name, true, sk);
+  publishEvent(KIND.META, JSON.stringify({ name, display_name: name, about: 'Guest on BradGPT Games' })).catch(() => {});
+}
+
+// Turn the current identity (guest, key or extension) into a BradGPT ID.
+async function claimUsername({ username, password, backup = true }) {
+  username = username.trim();
+  if (!USER_RE.test(username)) throw new Error('Usernames are 3–20 letters, numbers or underscores.');
+  if (!session.signer) throw new Error('Sign in first.');
+  await ensureFree(username);
+  let ncryptsec = null;
+  if (session.signer.type === 'local') {
+    checkPassword(password, backup);
+    await sleep(20);
+    ncryptsec = nip49.encrypt(session.signer.sk, password);
+    const local = store.get('bg.accounts', {});
+    local[username.toLowerCase()] = { username, pubkey: session.pubkey, ncryptsec, created: now() };
+    store.set('bg.accounts', local);
+  }
+  const content = session.signer.type === 'local'
+    ? accountRecord(username, backup ? ncryptsec : null)
+    : JSON.stringify({ app: 'bradgpt-games', username, created: now(), ext: true });
+  await publishEvent(KIND.APP_DATA, content, recordTags(username));
+  session.username = username;
+  session.method = session.signer.type === 'local' ? 'bradgpt' : 'nip07';
+  store.set('bg.session', { method: session.method, username, pubkey: session.pubkey });
+  authChanged.emit(session);
+}
+
+function signOut() {
+  Object.assign(session, { pubkey: null, signer: null, method: null, username: null });
+  store.del('bg.session');
+  try { sessionStorage.removeItem('bg.sk'); localStorage.removeItem('bg.sk'); } catch { /* ignore */ }
+  authChanged.emit(session);
+}
+
+function secretKeyNsec() {
+  return session.signer?.type === 'local' ? nip19.nsecEncode(session.signer.sk) : null;
+}
+
+// Fetch our newest kind-0 so edits merge instead of wiping fields other apps set.
+async function latestOwnProfile() {
+  const evs = await pool.query([{ kinds: [0], authors: [session.pubkey] }], { timeout: 3500 });
+  const ev = evs.sort((a, b) => b.created_at - a.created_at)[0];
+  let content = {};
+  try { content = ev ? JSON.parse(ev.content) : {}; } catch { /* keep empty */ }
+  return { content, tags: ev?.tags || [] };
+}
+
+async function updateProfile(patch, { github } = {}) {
+  const { content, tags } = await latestOwnProfile();
+  let newTags = tags;
+  if (github !== undefined) {
+    newTags = tags.filter((t) => !(t[0] === 'i' && String(t[1]).startsWith('github:')));
+    if (github) newTags.push(['i', `github:${github.login}`, github.proof]);
+  }
+  const merged = { ...content, ...patch };
+  for (const k of Object.keys(merged)) if (merged[k] === '') delete merged[k];
+  return publishEvent(KIND.META, JSON.stringify(merged), newTags);
+}
+
+// Registration in Users/users.json: sign a statement binding this key to a username and a
+// GitHub account, and open a prefilled issue. The repo's GitHub Action checks the signature
+// and that the issue author is that GitHub account, then adds the entry.
+const REG_KIND = 27411;
+async function registrationIssue({ username, github }) {
+  if (!session.signer) throw new Error('Sign in first.');
+  username = username.trim();
+  github = github.trim().replace(/^@/, '');
+  if (!USER_RE.test(username)) throw new Error('Usernames are 3–20 letters, numbers or underscores.');
+  if (!/^[A-Za-z0-9-]{1,39}$/.test(github)) throw new Error('Enter your GitHub username.');
+  const reg = await byUsername(username);
+  if (reg && reg.pubkey !== session.pubkey) throw new Error(`"${username}" is already registered to GitHub @${reg.github}.`);
+  const ev = await session.signer.sign({
+    kind: REG_KIND, created_at: now(),
+    content: `Register @${username} on BradGPT Games (${GITHUB_REPO}) for GitHub @${github}`,
+    tags: [['username', username], ['github', github], ['repo', GITHUB_REPO]],
+  });
+  const body = `Please add me to \`${USERS_FILE}\`.\n\n- Username: **${username}**\n- GitHub: @${github}\n- Nostr: \`${nip19.npubEncode(session.pubkey)}\`\n\n`
+    + 'The block below is a signed Nostr event that proves I own this key. Don\'t edit it.\n\n```json\n' + JSON.stringify(ev) + '\n```\n';
+  return registerIssueUrl(username, body);
+}
+
+const METHOD_LABEL = { bradgpt: 'BradGPT ID', nip07: 'Nostr extension', key: 'Secret key', guest: 'Guest' };
+
+return { session, authChanged, restore, publishEvent, lookupUsername, signUp, signIn, signInExtension, signInKey, signInGuest, claimUsername, signOut, secretKeyNsec, latestOwnProfile, updateProfile, REG_KIND, registrationIssue, METHOD_LABEL };
+})();
+
+// ── people.js ──
+const __m_people = (() => {
+// Resolving people from names/keys and the profile card shown when you click someone.
+const { nip19 } = __m_nostr;
+const { session, lookupUsername } = __m_auth;
+const { getProfile, avatar, nameTag, displayName, searchPeople, profileUpdated } = __m_profiles;
+const { verifyGist } = __m_github;
+const { cachedByPubkey } = __m_registry;
+const { esc, linkify, modal, copyText, isHex64 } = __m_util;
+
+function parsePubkey(s) {
+  s = String(s || '').trim().replace(/^nostr:/, '');
+  if (isHex64(s.toLowerCase())) return s.toLowerCase();
+  try {
+    const d = nip19.decode(s);
+    if (d.type === 'npub') return d.data;
+    if (d.type === 'nprofile') return d.data.pubkey;
+  } catch { /* not bech32 */ }
+  return null;
+}
+
+// Accepts npub/hex, name@domain (NIP-05), a BradGPT ID username, or a known display name.
+async function resolveUser(input) {
+  const s = String(input || '').trim().replace(/^@/, '');
+  if (!s) return null;
+  const pk = parsePubkey(s);
+  if (pk) return pk;
+  const nip05 = s.match(/^([a-z0-9._-]+)@([a-z0-9.-]+\.[a-z]{2,})$/i);
+  if (nip05) {
+    try {
+      const r = await fetch(`https://${nip05[2]}/.well-known/nostr.json?name=${encodeURIComponent(nip05[1])}`);
+      const j = await r.json();
+      const hit = j?.names?.[nip05[1]] || j?.names?.[nip05[1].toLowerCase()];
+      if (isHex64(hit)) return hit;
+    } catch { /* fall through */ }
+  }
+  if (/^[A-Za-z0-9_]{3,20}$/.test(s)) {
+    const byId = await lookupUsername(s);
+    if (byId) return byId;
+  }
+  return searchPeople(s, null, 50).find((p) => displayName(p).toLowerCase() === s.toLowerCase()) || null;
+}
+
+const ghVerified = new Map();
+
+function openProfile(pk) {
+  if (!isHex64(pk)) return;
+  const npub = nip19.npubEncode(pk);
+  const me = session.pubkey === pk;
+  const m = modal(`
+    <div class="profile">
+      ${avatar(pk, 88)}
+      <h2>${nameTag(pk)}</h2>
+      <div id="pBody"></div>
+      <div class="idrow"><code title="${esc(npub)}">${esc(npub.slice(0, 22))}…</code><button class="btn sm ghost" data-copy>Copy npub</button></div>
+      <div class="row-btns center">
+        ${me ? '<a class="btn primary" href="#/account">Edit profile</a>'
+    : `<a class="btn" href="#/dms/${npub}">Message</a><a class="btn primary" href="#/chess?vs=${npub}">Challenge to chess</a>`}
+        <a class="btn ghost" target="_blank" rel="noopener" href="https://njump.me/${npub}">Open in Nostr</a>
+      </div>
+    </div>`, { onClose: () => off() });
+  const body = m.el.querySelector('#pBody');
+  const draw = () => {
+    const p = getProfile(pk);
+    const handle = p?.name && p.name !== p.display_name ? `<p class="muted">@${esc(p.name)}</p>` : '';
+    const reg = cachedByPubkey(pk);
+    body.innerHTML = `${handle}${p?.about ? `<p class="about">${linkify(p.about)}</p>` : ''}
+      ${reg ? `<div class="gh-row"><span class="ver ok">registered</span><span>@${esc(reg.username)} · GitHub <a target="_blank" rel="noopener" href="https://github.com/${esc(reg.github)}">@${esc(reg.github)}</a></span></div>` : ''}
+      ${p?.github && p.github.login.toLowerCase() !== reg?.github.toLowerCase() ?`<div class="gh-row"><span class="gh-mark">GitHub</span><a target="_blank" rel="noopener" href="https://github.com/${esc(p.github.login)}">@${esc(p.github.login)}</a><span class="ver" id="ghVer">checking…</span></div>` : ''}`;
+    if (p?.github && body.querySelector('#ghVer')) {
+      const key = `${p.github.login}/${p.github.proof}`;
+      const show = (ok) => {
+        const v = body.querySelector('#ghVer');
+        if (v) { v.textContent = ok ? 'verified' : 'not verified'; v.className = 'ver ' + (ok ? 'ok' : 'bad'); }
+      };
+      if (ghVerified.has(key)) show(ghVerified.get(key));
+      else verifyGist(p.github.login, p.github.proof, npub).then((ok) => { ghVerified.set(key, ok); show(ok); }).catch(() => {
+        const v = body.querySelector('#ghVer'); if (v) v.textContent = 'could not check';
+      });
+    }
+  };
+  draw();
+  const off = profileUpdated.on((who) => { if (who === pk) draw(); });
+  m.el.querySelector('[data-copy]').onclick = () => copyText(npub, 'npub copied');
+  m.el.addEventListener('click', (e) => { if (e.target.closest('a[href^="#"]')) m.close(); });
+}
+
+return { parsePubkey, resolveUser, openProfile };
+})();
+
+// ── pages/chat.js ──
+const __m_pages_chat = (() => {
+// Public chat rooms: NIP-28 channel messages (kind 42) tagged with a fixed room id.
+const { KIND, ROOMS, APP_TAG } = __m_config;
+const { pool } = __m_nostr;
+const { session, publishEvent } = __m_auth;
+const { avatar, nameTag, remember } = __m_profiles;
+const { $, esc, linkify, clock, sha256hex, toast } = __m_util;
+
+const ids = {};
+async function initRooms() {
+  await Promise.all(ROOMS.map(async (r) => { ids[r.id] = await sha256hex(`bradgpt-games/room/${r.id}`); }));
+}
+const roomId = (id) => ids[id];
+
+function msgRow(ev, prev) {
+  const cont = prev && prev.pubkey === ev.pubkey && ev.created_at - prev.created_at < 300;
+  return `<div class="msg ${cont ? 'cont' : ''}" data-id="${esc(ev.id)}">
+    ${cont ? '<span class="gutter"></span>' : `<button class="av-btn" data-profile="${esc(ev.pubkey)}" aria-label="Open profile">${avatar(ev.pubkey, 38)}</button>`}
+    <div class="body">
+      ${cont ? '' : `<div class="meta"><button class="link" data-profile="${esc(ev.pubkey)}">${nameTag(ev.pubkey)}</button><time>${clock(ev.created_at)}</time></div>`}
+      <div class="txt">${linkify(ev.content)}</div>
+    </div></div>`;
+}
+
+function render(el, roomKey = 'lobby') {
+  const room = ROOMS.find((r) => r.id === roomKey) || ROOMS[0];
+  const cid = roomId(room.id);
+  el.innerHTML = `
+  <div class="chat-layout">
+    <aside class="rooms" aria-label="Rooms">
+      <h2 class="rooms-h">Rooms</h2>
+      ${ROOMS.map((r) => `<a href="#/chat/${r.id}" class="room ${r.id === room.id ? 'on' : ''}"><b># ${esc(r.name)}</b><small>${esc(r.blurb)}</small></a>`).join('')}
+      <a class="room dm" href="#/dms"><b>Direct messages</b><small>Private and encrypted</small></a>
+    </aside>
+    <section class="chat-main">
+      <header class="chat-head"><h1># ${esc(room.name)}</h1><p>${esc(room.blurb)}</p></header>
+      <div class="msgs" id="msgs" aria-live="polite"><p class="empty">Loading messages…</p></div>
+      ${session.pubkey ? `
+      <form class="composer" id="composer">
+        <textarea name="text" rows="1" maxlength="1000" placeholder="Message #${esc(room.name)}" aria-label="Message"></textarea>
+        <button class="btn primary">Send</button>
+      </form>` : `<div class="composer locked"><p>Read-only. <a href="#/signin" data-return>Sign in</a> to chat.</p></div>`}
+    </section>
+  </div>`;
+
+  const box = $('#msgs', el);
+  const events = [];
+  let loaded = false;
+  const draw = () => {
+    const stick = box.scrollHeight - box.scrollTop - box.clientHeight < 120;
+    if (!events.length) {
+      box.innerHTML = `<p class="empty">${loaded ? 'No messages yet. Say hi!' : 'Loading messages…'}</p>`;
+      return;
+    }
+    box.innerHTML = events.map((ev, i) => msgRow(ev, events[i - 1])).join('');
+    if (stick || !loaded) box.scrollTop = box.scrollHeight;
+  };
+  let raf = 0;
+  const schedule = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(draw); };
+
+  const sub = pool.subscribe([{ kinds: [KIND.CHANNEL_MSG], '#e': [cid], limit: 150 }], {
+    onevent: (ev) => {
+      remember(ev.pubkey, ev.created_at);
+      let i = events.length;
+      while (i > 0 && events[i - 1].created_at > ev.created_at) i--;
+      events.splice(i, 0, ev);
+      if (events.length > 300) events.shift();
+      schedule();
+    },
+    oneose: () => { loaded = true; schedule(); },
+  });
+
+  const form = $('#composer', el);
+  if (form) {
+    const ta = form.text;
+    const grow = () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 160) + 'px'; };
+    ta.addEventListener('input', grow);
+    ta.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); }
+    });
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const text = ta.value.trim();
+      if (!text) return;
+      ta.value = '';
+      grow();
+      try {
+        await publishEvent(KIND.CHANNEL_MSG, text, [['e', cid, '', 'root'], ['t', APP_TAG]]);
+      } catch (ex) { toast('Not delivered: ' + ex.message, { type: 'err' }); }
+      box.scrollTop = box.scrollHeight;
+    });
+    ta.focus();
+  }
+
+  return () => { sub.close(); cancelAnimationFrame(raf); };
+}
+
+return { initRooms, roomId, msgRow, render };
+})();
+
+// ── pages/dms.js ──
+const __m_pages_dms = (() => {
+// Encrypted direct messages (NIP-04, kind 4) + a global inbox for badges and toasts.
+const { KIND } = __m_config;
+const { pool, nip19 } = __m_nostr;
+const { session, publishEvent } = __m_auth;
+const { avatar, nameTag, displayName, remember, searchPeople } = __m_profiles;
+const { resolveUser, parsePubkey } = __m_people;
+const { $, esc, linkify, clock, timeAgo, toast, store, modal, emitter, isHex64, signInPrompt } = __m_util;
+
+const inboxChanged = emitter();
+const convos = new Map(); // pubkey -> [{ id, from, at, text, mine }]
+const seenIds = new Set();
+let sub = null, me = null, loaded = false, chain = Promise.resolve(), lastRead = {};
+
+const INVITE_RE = /Game code:\s*([A-Z2-9]{6})/;
+
+function startInbox() {
+  sub?.close();
+  convos.clear();
+  seenIds.clear();
+  loaded = false;
+  chain = Promise.resolve();
+  me = session.pubkey;
+  if (!me) { inboxChanged.emit(); return; }
+  const myMe = me;
+  const saved = store.get('bg.lastRead.' + me, null);
+  const firstTime = saved === null;
+  lastRead = saved || {};
+  sub = pool.subscribe([
+    { kinds: [KIND.DM], authors: [me], limit: 400 },
+    { kinds: [KIND.DM], '#p': [me], limit: 400 },
+  ], {
+    onevent: (ev) => { chain = chain.then(() => handle(ev, myMe)); },
+    oneose: () => {
+      chain = chain.then(() => {
+        if (me !== myMe) return;
+        loaded = true;
+        if (firstTime) { for (const [pk, list] of convos) lastRead[pk] = list.at(-1).at; saveRead(); }
+        inboxChanged.emit();
+      });
+    },
+  }, { eoseTimeout: 6000 });
+}
+
+async function handle(ev, myMe) {
+  if (me !== myMe || seenIds.has(ev.id)) return;
+  seenIds.add(ev.id);
+  const mine = ev.pubkey === me;
+  const other = mine ? ev.tags.find((t) => t[0] === 'p')?.[1] : ev.pubkey;
+  if (!isHex64(other)) return;
+  let text = null;
+  try { text = await session.signer.decrypt(other, ev.content); } catch { /* undecryptable */ }
+  if (me !== myMe) return;
+  const list = convos.get(other) || [];
+  list.push({ id: ev.id, from: ev.pubkey, at: ev.created_at, text, mine });
+  list.sort((a, b) => a.at - b.at);
+  convos.set(other, list);
+  remember(other, ev.created_at);
+  if (loaded) {
+    if (!mine && text != null) notify(other, text);
+    inboxChanged.emit(other);
+  }
+}
+
+function viewing(pk) {
+  const m = location.hash.match(/^#\/dms\/(\w+)/);
+  return m && parsePubkey(m[1]) === pk && document.visibilityState === 'visible';
+}
+
+function notify(pk, text) {
+  if (viewing(pk)) { markRead(pk); return; }
+  if (INVITE_RE.test(text)) return; // the chess watcher shows its own toast
+  toast(`${displayName(pk)}: ${text.slice(0, 90)}`, {
+    action: 'Reply', onAction: () => { location.hash = '#/dms/' + nip19.npubEncode(pk); }, timeout: 7000,
+  });
+}
+
+function saveRead() { if (me) store.set('bg.lastRead.' + me, lastRead); }
+
+const lastIncoming = (list) => { for (let i = list.length - 1; i >= 0; i--) if (!list[i].mine) return list[i]; return null; };
+const isUnread = (pk) => { const m = lastIncoming(convos.get(pk) || []); return !!m && m.at > (lastRead[pk] || 0); };
+
+function unreadCount() { let n = 0; for (const pk of convos.keys()) if (isUnread(pk)) n++; return n; }
+
+function markRead(pk) {
+  const list = convos.get(pk);
+  if (!list?.length) return;
+  const at = list.at(-1).at;
+  if ((lastRead[pk] || 0) >= at) return;
+  lastRead[pk] = at;
+  saveRead();
+  inboxChanged.emit();
+}
+
+const thread = (pk) => convos.get(pk) || [];
+const inboxLoaded = () => loaded;
+
+async function sendDM(pk, text) {
+  if (!session.signer) throw new Error('Sign in first.');
+  const enc = await session.signer.encrypt(pk, text);
+  return publishEvent(KIND.DM, enc, [['p', pk]]);
+}
+
+function bubble(m) {
+  if (m.text == null) return `<div class="bub ${m.mine ? 'me' : ''} locked"><div class="txt">Couldn't decrypt this message.</div><time>${clock(m.at)}</time></div>`;
+  const code = m.text.match(INVITE_RE)?.[1];
+  return `<div class="bub ${m.mine ? 'me' : ''}">
+    ${code ? `<div class="invite"><span class="inv-glyph">♞&#xFE0E;</span><div><b>Chess challenge</b><small>Game code ${code}</small></div><a class="btn sm primary" href="#/chess/${code}">Open game</a></div>` : ''}
+    <div class="txt">${linkify(m.text)}</div><time>${clock(m.at)}</time></div>`;
+}
+
+function render(el, param) {
+  if (!session.pubkey) { el.innerHTML = signInPrompt('Sign in to read and send encrypted direct messages.'); return; }
+  const target = param ? parsePubkey(param) : null;
+  el.innerHTML = `
+  <div class="dm-layout ${target ? 'has-thread' : ''}">
+    <aside class="convos">
+      <div class="convos-head"><h1>Messages</h1><button class="btn sm primary" id="newDm">New message</button></div>
+      <div id="convoList" class="convo-list"></div>
+    </aside>
+    <section class="thread" id="thread">
+      ${target ? `
+        <header class="thread-head">
+          <a class="back" href="#/dms" aria-label="Back to conversations">‹</a>
+          <button class="who" data-profile="${target}">${avatar(target, 36)}${nameTag(target)}</button>
+          <a class="btn sm" href="#/chess?vs=${nip19.npubEncode(target)}">Challenge to chess</a>
+        </header>
+        <div class="dm-msgs" id="dmMsgs"></div>
+        <form class="composer" id="dmForm">
+          <textarea name="text" rows="1" maxlength="2000" placeholder="Write an encrypted message" aria-label="Message"></textarea>
+          <button class="btn primary">Send</button>
+        </form>` : `<div class="thread-empty"><div><span class="big-glyph">✉&#xFE0E;</span><h2>Your messages</h2><p>Pick a conversation or start a new one. Messages are encrypted between you and the other player.</p></div></div>`}
+    </section>
+  </div>`;
+
+  const drawList = () => {
+    const list = $('#convoList', el);
+    const items = [...convos.entries()].sort((a, b) => b[1].at(-1).at - a[1].at(-1).at);
+    if (!items.length) {
+      list.innerHTML = `<p class="empty">${loaded ? 'No conversations yet.' : 'Decrypting your inbox…'}</p>`;
+      return;
+    }
+    list.innerHTML = items.map(([pk, msgs]) => {
+      const last = msgs.at(-1);
+      const preview = last.text == null ? 'Encrypted message' : INVITE_RE.test(last.text) ? 'Chess challenge' : last.text;
+      return `<a class="convo ${pk === target ? 'on' : ''} ${isUnread(pk) ? 'unread' : ''}" href="#/dms/${nip19.npubEncode(pk)}">
+        ${avatar(pk, 40)}<div class="c-body"><div class="c-top">${nameTag(pk)}<time>${timeAgo(last.at)}</time></div>
+        <small>${last.mine ? 'You: ' : ''}${esc(preview.slice(0, 70))}</small></div></a>`;
+    }).join('');
+  };
+
+  const msgsBox = $('#dmMsgs', el);
+  const drawThread = () => {
+    if (!target) return;
+    const msgs = thread(target);
+    const stick = msgsBox.scrollHeight - msgsBox.scrollTop - msgsBox.clientHeight < 120;
+    msgsBox.innerHTML = msgs.length ? msgs.map(bubble).join('')
+      : `<p class="empty">${loaded ? `No messages with ${esc(displayName(target))} yet. Say hello!` : 'Loading…'}</p>`;
+    if (stick) msgsBox.scrollTop = msgsBox.scrollHeight;
+    markRead(target);
+  };
+
+  const draw = () => { drawThread(); drawList(); };
+  draw();
+  if (msgsBox) msgsBox.scrollTop = msgsBox.scrollHeight;
+  const off = inboxChanged.on(draw);
+
+  $('#newDm', el).onclick = () => newMessageDialog();
+
+  const form = $('#dmForm', el);
+  if (form) {
+    const ta = form.text;
+    const grow = () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 160) + 'px'; };
+    ta.addEventListener('input', grow);
+    ta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); } });
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const text = ta.value.trim();
+      if (!text) return;
+      ta.value = '';
+      grow();
+      try { await sendDM(target, text); } catch (ex) { toast('Not delivered: ' + ex.message, { type: 'err' }); }
+      msgsBox.scrollTop = msgsBox.scrollHeight;
+    });
+    ta.focus();
+  }
+  return off;
+}
+
+function personPicker(host, { onPick, exclude }) {
+  host.innerHTML = `<div class="picker">
+    <input class="pick-in" placeholder="Name, BradGPT ID, npub or name@domain" autocomplete="off" aria-label="Find a player">
+    <div class="sug" role="listbox"></div></div>`;
+  const input = host.querySelector('.pick-in');
+  const sug = host.querySelector('.sug');
+  const draw = () => {
+    const list = searchPeople(input.value, exclude);
+    sug.innerHTML = list.length
+      ? `${input.value.trim() ? '' : '<small class="sug-h">Recent players</small>'}${list.map((pk) => `<button type="button" class="sug-item" data-pk="${pk}">${avatar(pk, 28)}${nameTag(pk)}</button>`).join('')}`
+      : (input.value.trim() ? '<small class="sug-h">Press Enter to look this player up</small>' : '<small class="sug-h">Chat in a room to meet players, or paste an npub.</small>');
+  };
+  input.addEventListener('input', draw);
+  sug.addEventListener('click', (e) => { const b = e.target.closest('[data-pk]'); if (b) onPick(b.dataset.pk); });
+  input.addEventListener('keydown', async (e) => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    const q = input.value;
+    sug.innerHTML = '<small class="sug-h">Looking up…</small>';
+    const pk = await resolveUser(q);
+    if (pk && pk !== exclude) onPick(pk);
+    else sug.innerHTML = `<small class="sug-h err">No player found for “${esc(q)}”.</small>`;
+  });
+  draw();
+  return { input, lookup: async () => (input.value.trim() ? resolveUser(input.value) : null) };
+}
+
+function newMessageDialog() {
+  const m = modal(`<h2>New message</h2><p class="muted">Who do you want to message?</p><div id="pp"></div>`);
+  personPicker(m.el.querySelector('#pp'), {
+    exclude: session.pubkey,
+    onPick: (pk) => { m.close(); location.hash = '#/dms/' + nip19.npubEncode(pk); },
+  });
+}
+
+return { inboxChanged, INVITE_RE, startInbox, unreadCount, markRead, thread, inboxLoaded, sendDM, bubble, render, personPicker };
+})();
+
+// ── pages/chess.js ──
+const __m_pages_chess = (() => {
+// Nostr chess. Challenges go out as an encrypted DM with a game code, and every
+// invite / accept / move / resign / draw is a signed public event (kind 8064)
+// tagged with that code, so both players (and spectators) rebuild the same game.
+
+const { KIND, APP_TAG, siteLink } = __m_config;
+const { pool, nip19 } = __m_nostr;
+const { session, publishEvent } = __m_auth;
+const { avatar, nameTag, displayName, remember } = __m_profiles;
+const { parsePubkey } = __m_people;
+const { sendDM, thread, inboxChanged, personPicker, bubble } = __m_pages_dms;
+const { $, $$, esc, toast, randomCode, now, modal, confirmBox, copyText, store, isHex64, timeAgo } = __m_util;
+
+const GAME_T = 'bradgpt-chess';
+const codeTag = (c) => `${GAME_T}-${c}`;
+const CODE_RE = /^[A-Z2-9]{6}$/;
+const GLYPH = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' };
+const NAMES = { k: 'king', q: 'queen', r: 'rook', b: 'bishop', n: 'knight', p: 'pawn' };
+const glyph = (t) => GLYPH[t] + '︎';
+const SQ_RE = /^[a-h][1-8]$/;
+
+// ─── Board widget ───────────────────────────────────────────────────────────
+function createBoard(host, opts) {
+  let selected = null, orient = opts.orientation || 'w';
+  host.classList.add('board');
+  function draw() {
+    const g = opts.getGame();
+    const b = g.board();
+    const targets = selected ? g.moves({ square: selected, verbose: true }) : [];
+    const tset = new Set(targets.map((m) => m.to));
+    const hist = g.history({ verbose: true });
+    const last = hist[hist.length - 1];
+    const inCheck = g.inCheck(), turn = g.turn();
+    let html = '';
+    for (let r = 0; r < 8; r++) {
+      for (let f = 0; f < 8; f++) {
+        const rr = orient === 'w' ? r : 7 - r, ff = orient === 'w' ? f : 7 - f;
+        const sq = 'abcdefgh'[ff] + (8 - rr);
+        const p = b[rr][ff];
+        const cls = ['sq', (rr + ff) % 2 ? 'dk' : 'lt'];
+        if (sq === selected) cls.push('sel');
+        if (last && (sq === last.from || sq === last.to)) cls.push('last');
+        if (tset.has(sq)) cls.push(p ? 'cap' : 'tgt');
+        if (inCheck && p && p.type === 'k' && p.color === turn) cls.push('chk');
+        const coord = (f === 0 ? `<i class="rk">${8 - rr}</i>` : '') + (r === 7 ? `<i class="fl">${'abcdefgh'[ff]}</i>` : '');
+        const label = sq + (p ? `, ${p.color === 'w' ? 'white' : 'black'} ${NAMES[p.type]}` : '');
+        html += `<button class="${cls.join(' ')}" data-sq="${sq}" aria-label="${label}">${coord}${p ? `<span class="pc ${p.color}">${glyph(p.type)}</span>` : ''}</button>`;
+      }
+    }
+    host.innerHTML = html;
+  }
+  host.addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-sq]');
+    if (!btn) return;
+    const sq = btn.dataset.sq;
+    const g = opts.getGame();
+    const mine = opts.myColor();
+    const canAct = mine && !g.isGameOver() && (mine === 'both' || mine === g.turn()) && (opts.enabled?.() ?? true);
+    if (!canAct) { if (selected) { selected = null; draw(); } return; }
+    if (selected) {
+      const mv = g.moves({ square: selected, verbose: true }).filter((m) => m.to === sq);
+      if (mv.length) {
+        let promotion;
+        if (mv.some((m) => m.promotion)) { promotion = await pickPromotion(g.turn()); if (!promotion) return; }
+        const from = selected;
+        selected = null;
+        opts.onMove({ from, to: sq, promotion });
+        return;
+      }
+    }
+    const p = g.get(sq);
+    selected = p && p.color === g.turn() && sq !== selected ? sq : null;
+    draw();
+  });
+  return {
+    draw,
+    flip() { orient = orient === 'w' ? 'b' : 'w'; draw(); },
+    setOrientation(o) { orient = o; },
+    get orientation() { return orient; },
+    deselect() { selected = null; },
+  };
+}
+
+function pickPromotion(color) {
+  return new Promise((resolve) => {
+    let picked = null;
+    const m = modal(`<h2>Promote to</h2><div class="promo">${['q', 'r', 'b', 'n'].map((t) => `<button class="sq lt" data-p="${t}" aria-label="${NAMES[t]}"><span class="pc ${color}">${glyph(t)}</span></button>`).join('')}</div>`,
+      { onClose: () => resolve(picked) });
+    m.el.querySelectorAll('[data-p]').forEach((b) => { b.onclick = () => { picked = b.dataset.p; m.close(); }; });
+  });
+}
+
+function moveList(g) {
+  const h = g.history();
+  let out = '';
+  for (let i = 0; i < h.length; i += 2) out += `<li><span><em>${i / 2 + 1}.</em> ${esc(h[i])}</span><span>${esc(h[i + 1] || '')}</span></li>`;
+  return out || '<li class="empty">No moves yet</li>';
+}
+
+function boardStatus(g) {
+  if (g.isCheckmate()) return { over: true, text: `Checkmate. ${g.turn() === 'w' ? 'Black' : 'White'} wins.` };
+  if (g.isStalemate()) return { over: true, text: 'Stalemate. Draw.' };
+  if (g.isThreefoldRepetition()) return { over: true, text: 'Draw by threefold repetition.' };
+  if (g.isInsufficientMaterial()) return { over: true, text: 'Draw by insufficient material.' };
+  if (g.isDraw()) return { over: true, text: 'Draw by the 50-move rule.' };
+  return { over: false, text: `${g.turn() === 'w' ? 'White' : 'Black'} to move${g.inCheck() ? ' — check!' : ''}` };
+}
+
+// ─── BradBot (alpha-beta search) ────────────────────────────────────────────
+const VAL = { p: 100, n: 310, b: 330, r: 500, q: 900, k: 0 };
+function evalBoard(g) {
+  let s = 0;
+  const b = g.board();
+  for (let r = 0; r < 8; r++) {
+    for (let f = 0; f < 8; f++) {
+      const p = b[r][f];
+      if (!p) continue;
+      let v = VAL[p.type];
+      if (p.type === 'n' || p.type === 'b') v += 14 - 4 * (Math.abs(3.5 - r) + Math.abs(3.5 - f));
+      if (p.type === 'p') v += (p.color === 'w' ? 6 - r : r - 1) * 7 + (f > 1 && f < 6 ? 6 : 0);
+      s += p.color === 'w' ? v : -v;
+    }
+  }
+  return s;
+}
+function search(g, depth, alpha, beta) {
+  if (g.isCheckmate()) return -100000 - depth;
+  if (g.isDraw()) return 0;
+  if (depth === 0) return (g.turn() === 'w' ? 1 : -1) * evalBoard(g);
+  const moves = g.moves({ verbose: true }).sort((a, b) => (b.captured ? VAL[b.captured] : 0) - (a.captured ? VAL[a.captured] : 0));
+  let best = -Infinity;
+  for (const m of moves) {
+    g.move(m);
+    const v = -search(g, depth - 1, -beta, -alpha);
+    g.undo();
+    if (v > best) best = v;
+    if (v > alpha) alpha = v;
+    if (alpha >= beta) break;
+  }
+  return best;
+}
+function botMove(g, level) {
+  const moves = g.moves({ verbose: true });
+  if (!moves.length) return null;
+  if (level === 1 && Math.random() < 0.35) { const m = moves[Math.floor(Math.random() * moves.length)]; return { from: m.from, to: m.to, promotion: m.promotion }; }
+  moves.sort(() => Math.random() - 0.5);
+  const depth = level === 3 ? 3 : level === 2 ? 2 : 1;
+  let best = moves[0], bestV = -Infinity;
+  for (const m of moves) {
+    g.move(m);
+    const v = -search(g, depth - 1, -Infinity, -bestV);
+    g.undo();
+    if (v > bestV) { bestV = v; best = m; }
+  }
+  return { from: best.from, to: best.to, promotion: best.promotion };
+}
+
+// ─── Pages ──────────────────────────────────────────────────────────────────
+function render(el, param) {
+  if (!param) return lobby(el);
+  if (param === 'local' || param === 'bot') return offlineGame(el, param);
+  const code = param.toUpperCase();
+  if (!CODE_RE.test(code)) { location.hash = '#/chess'; return; }
+  return onlineGame(el, code);
+}
+
+function lobby(el) {
+  const vs = parsePubkey(new URLSearchParams(location.hash.split('?')[1] || '').get('vs'));
+  const signedIn = !!session.pubkey;
+  el.innerHTML = `
+  <section class="band chess-lobby">
+    <div class="page-head">
+      <h1>Chess</h1>
+      <p class="lead">Challenge anyone on Nostr. They get a DM with your game code, and every move is a signed Nostr event, so anyone with the code can watch.</p>
+    </div>
+    <div class="lobby-grid">
+      <form class="panel challenge" id="challenge">
+        <h2>Challenge a player</h2>
+        ${signedIn ? `
+        <div class="field"><span class="flabel">Opponent</span><div id="picked"></div><div id="picker"></div></div>
+        <fieldset class="seg"><legend class="flabel">You play</legend>
+          <label><input type="radio" name="color" value="w" checked><span><i class="dot w"></i>White</span></label>
+          <label><input type="radio" name="color" value="r"><span><i class="dot r"></i>Random</span></label>
+          <label><input type="radio" name="color" value="b"><span><i class="dot b"></i>Black</span></label>
+        </fieldset>
+        <label class="field"><span class="flabel">Message (optional)</span><input name="note" maxlength="140" placeholder="Good luck, have fun!"></label>
+        <p class="err" id="chErr" role="alert"></p>
+        <button class="btn primary wide" id="chBtn">Send challenge by DM</button>`
+    : `<p>Sign in to challenge other players. Your opponent gets an encrypted DM with a game code.</p><a class="btn primary" href="#/signin" data-return>Sign in</a>`}
+      </form>
+      <div class="lobby-side">
+        <form class="panel" id="join">
+          <h2>Have a game code?</h2>
+          <div class="row"><input name="code" maxlength="6" placeholder="K7QX2M" aria-label="Game code" autocapitalize="characters" spellcheck="false" class="code-in"><button class="btn">Join</button></div>
+        </form>
+        <div class="panel">
+          <h2>Play offline</h2>
+          <div class="row-btns"><a class="btn" href="#/chess/bot">Play BradBot</a><a class="btn ghost" href="#/chess/local">Pass and play</a></div>
+        </div>
+        <div class="panel"><h2>Your games</h2><div id="mine" class="mine"><p class="muted">${signedIn ? 'Loading…' : 'Sign in to see your games.'}</p></div></div>
+      </div>
+    </div>
+  </section>`;
+
+  $('#join', el).addEventListener('submit', (e) => {
+    e.preventDefault();
+    const c = e.target.code.value.trim().toUpperCase();
+    if (CODE_RE.test(c)) location.hash = '#/chess/' + c; else toast('Game codes are 6 letters and numbers', { type: 'err' });
+  });
+
+  if (!signedIn) return;
+  const me = session.pubkey;
+  let opp = vs && vs !== me ? vs : null;
+  const pickedBox = $('#picked', el), pickerBox = $('#picker', el);
+  let picker = null;
+  const drawPicked = () => {
+    if (opp) {
+      pickedBox.innerHTML = `<div class="chip">${avatar(opp, 28)}${nameTag(opp)}<button type="button" class="x" aria-label="Change opponent">×</button></div>`;
+      pickedBox.querySelector('.x').onclick = () => { opp = null; drawPicked(); };
+      pickerBox.hidden = true;
+    } else {
+      pickedBox.innerHTML = '';
+      pickerBox.hidden = false;
+      picker = personPicker(pickerBox, { exclude: me, onPick: (pk) => { opp = pk; drawPicked(); } });
+    }
+  };
+  drawPicked();
+
+  const form = $('#challenge', el);
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const err = $('#chErr', el), btn = $('#chBtn', el);
+    err.textContent = '';
+    if (!opp && picker) opp = await picker.lookup();
+    if (!opp || opp === me) { err.textContent = 'Pick an opponent first.'; drawPicked(); return; }
+    btn.disabled = true;
+    btn.textContent = 'Sending…';
+    try {
+      let color = form.color.value;
+      if (color === 'r') color = Math.random() < 0.5 ? 'w' : 'b';
+      const code = await createChallenge(opp, color, form.note.value.trim());
+      location.hash = '#/chess/' + code;
+    } catch (ex) {
+      err.textContent = ex.message;
+      btn.disabled = false;
+      btn.textContent = 'Send challenge by DM';
+    }
+  });
+
+  // Your games: local list + invites found on relays.
+  const games = new Map(store.get('bg.chess.mine', []).map((g) => [g.code, g]));
+  const drawMine = () => {
+    const list = [...games.values()].sort((a, b) => b.at - a.at).slice(0, 12);
+    $('#mine', el).innerHTML = list.length ? list.map((g) => `
+      <a class="game-row" href="#/chess/${esc(g.code)}">${avatar(g.opp, 32)}
+        <div><b>${g.byMe ? 'You challenged ' : ''}${nameTag(g.opp)}${g.byMe ? '' : ' challenged you'}</b><small>${esc(g.code)} · ${timeAgo(g.at)}</small></div>
+        <span class="dot ${g.white === me ? 'w' : 'b'}" title="You play ${g.white === me ? 'White' : 'Black'}"></span></a>`).join('')
+      : '<p class="muted">No games yet. Send a challenge!</p>';
+  };
+  const sub = pool.subscribe([
+    { kinds: [KIND.CHESS], authors: [me], '#t': [GAME_T], limit: 60 },
+    { kinds: [KIND.CHESS], '#p': [me], '#t': [GAME_T], limit: 60 },
+  ], {
+    onevent: (ev) => {
+      let c; try { c = JSON.parse(ev.content); } catch { return; }
+      if (c?.type !== 'invite' || !CODE_RE.test(c.code || '') || games.has(c.code)) return;
+      if (!isHex64(c.white) || !isHex64(c.black) || (c.white !== me && c.black !== me)) return;
+      const opp2 = c.white === me ? c.black : c.white;
+      games.set(c.code, { code: c.code, opp: opp2, white: c.white, at: ev.created_at, byMe: ev.pubkey === me });
+      drawMine();
+    },
+    oneose: drawMine,
+  });
+  drawMine();
+  return () => sub.close();
+}
+
+async function sendGameEvent(code, opp, payload) {
+  return publishEvent(KIND.CHESS, JSON.stringify({ v: 1, code, ...payload }), [['t', GAME_T], ['t', codeTag(code)], ['p', opp], ['t', APP_TAG]]);
+}
+
+function saveMine(entry) {
+  const list = store.get('bg.chess.mine', []).filter((g) => g.code !== entry.code);
+  list.unshift(entry);
+  store.set('bg.chess.mine', list.slice(0, 50));
+}
+
+function inviteText(code, opp, myColor, note) {
+  const url = siteLink(`#/chess/${code}`);
+  return `♟ Chess challenge from ${displayName(session.pubkey)} on BradGPT Games!\nYou play ${myColor === 'w' ? 'Black' : 'White'}.${note ? `\n"${note}"` : ''}\nGame code: ${code}\n${url ? `Join: ${url}` : 'Open BradGPT Games → Chess → enter the code.'}`;
+}
+
+async function createChallenge(opp, color, note = '') {
+  const me = session.pubkey;
+  const code = randomCode(6);
+  const white = color === 'w' ? me : opp, black = color === 'w' ? opp : me;
+  await sendGameEvent(code, opp, { type: 'invite', white, black, note: note.slice(0, 140) });
+  await sendDM(opp, inviteText(code, opp, color, note));
+  saveMine({ code, opp, white, at: now(), byMe: true });
+  remember(opp);
+  return code;
+}
+
+// Rebuild the game from its signed events.
+function computeGame(code, events) {
+  const list = [...events.values()].map((ev) => {
+    let c; try { c = JSON.parse(ev.content); } catch { return null; }
+    if (!c || c.code !== code || typeof c.type !== 'string') return null;
+    return { ...c, author: ev.pubkey, at: ev.created_at, id: ev.id };
+  }).filter(Boolean).sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1));
+  const inv = list.find((e) => e.type === 'invite' && isHex64(e.white) && isHex64(e.black) && e.white !== e.black && (e.author === e.white || e.author === e.black));
+  if (!inv) return null;
+  const W = inv.white, B = inv.black, inviter = inv.author, invitee = inviter === W ? B : W;
+  const ev = list.filter((e) => e.author === W || e.author === B);
+  const accepted = ev.some((e) => e.type === 'accept' && e.author === invitee);
+  const declined = !accepted && ev.some((e) => e.type === 'decline' && e.author === invitee);
+  const cancelled = !accepted && !declined && ev.some((e) => e.type === 'cancel' && e.author === inviter);
+  const g = new Chess();
+  if (accepted) {
+    const moves = ev.filter((e) => e.type === 'move' && Number.isInteger(e.ply) && SQ_RE.test(e.from) && SQ_RE.test(e.to));
+    for (let ply = 1; ply < 1000; ply++) {
+      const mover = ply % 2 ? W : B;
+      let ok = false;
+      for (const c of moves.filter((e) => e.ply === ply && e.author === mover)) {
+        try {
+          g.move({ from: c.from, to: c.to, ...(/^[qrbn]$/.test(c.promotion || '') ? { promotion: c.promotion } : {}) });
+          ok = true;
+          break;
+        } catch { /* illegal, try next */ }
+      }
+      if (!ok) break;
+    }
+  }
+  const ply = g.history().length;
+  let result = null;
+  const bs = boardStatus(g);
+  if (bs.over) result = { winner: g.isCheckmate() ? (g.turn() === 'w' ? B : W) : null, text: bs.text };
+  else if (accepted) {
+    const resign = ev.find((e) => e.type === 'resign');
+    const drawAccept = ev.find((e) => e.type === 'draw-accept' && ev.some((o) => o.type === 'draw-offer' && o.author !== e.author && o.ply === e.ply));
+    if (resign) result = { winner: resign.author === W ? B : W, text: `${displayName(resign.author)} resigned.` };
+    else if (drawAccept) result = { winner: null, text: 'Draw agreed.' };
+  }
+  let drawOffer = null;
+  if (!result && accepted) {
+    drawOffer = ev.filter((e) => e.type === 'draw-offer' && e.ply === ply
+      && !ev.some((o) => (o.type === 'draw-decline' || o.type === 'draw-accept') && o.author !== e.author && o.ply === ply)).at(-1) || null;
+  }
+  return { inv, W, B, inviter, invitee, accepted, declined, cancelled, g, result, drawOffer, ply };
+}
+
+function onlineGame(el, code) {
+  const me = session.pubkey;
+  el.innerHTML = `
+  <section class="band chess-game">
+    <div class="chess-wrap">
+      <div class="board-col">
+        <div class="player" id="pTop"></div>
+        <div id="board"></div>
+        <div class="player" id="pBot"></div>
+      </div>
+      <aside class="side">
+        <div class="panel code-panel">
+          <div><small class="flabel">Game code</small><b class="code">${code}</b></div>
+          <div class="row-btns"><button class="btn sm" id="cpCode">Copy code</button><button class="btn sm ghost" id="cpLink">Copy link</button></div>
+        </div>
+        <div class="panel status-panel"><p class="status" id="status">Looking up game ${code} on the relays…</p><div id="actions" class="row-btns"></div></div>
+        <div class="panel"><h2>Moves</h2><ol class="moves" id="moves"></ol></div>
+        <div class="panel" id="gchat" hidden></div>
+      </aside>
+    </div>
+  </section>`;
+  $('#cpCode', el).onclick = () => copyText(code, 'Game code copied');
+  const link = siteLink(`#/chess/${code}`);
+  if (link) $('#cpLink', el).onclick = () => copyText(link, 'Game link copied');
+  else $('#cpLink', el).remove();
+
+  const events = new Map();
+  let state = null, loaded = false, oriented = false, raf = 0;
+  const empty = new Chess();
+  const board = createBoard($('#board', el), {
+    getGame: () => state?.g || empty,
+    myColor: () => (!state || !me ? null : me === state.W ? 'w' : me === state.B ? 'b' : null),
+    enabled: () => !!state && state.accepted && !state.result,
+    onMove: async (m) => {
+      const test = new Chess(state.g.fen());
+      let mv;
+      try { mv = test.move(m); } catch { return; }
+      try { await sendGameEvent(code, opponent(), { type: 'move', ply: state.ply + 1, from: m.from, to: m.to, promotion: m.promotion, san: mv.san }); } catch (ex) { toast('Move may not have reached relays: ' + ex.message, { type: 'err' }); }
+    },
+  });
+  const opponent = () => (me === state.W ? state.B : state.W);
+  const send = (payload) => sendGameEvent(code, opponent(), payload).catch((ex) => toast(ex.message, { type: 'err' }));
+
+  const playerRow = (pk, color) => {
+    const toMove = state.accepted && !state.result && state.g.turn() === color;
+    return `<button class="who" data-profile="${pk}">${avatar(pk, 36)}<span><b>${nameTag(pk)}${pk === me ? ' (you)' : ''}</b><small><i class="dot ${color}"></i>${color === 'w' ? 'White' : 'Black'}</small></span></button>${toMove ? '<span class="turn">to move</span>' : ''}`;
+  };
+
+  function draw() {
+    if (!state) {
+      $('#status', el).textContent = loaded ? `No game with code ${code} was found. Check the code, or ask your opponent to resend the invite.` : `Looking up game ${code} on the relays…`;
+      $('#actions', el).innerHTML = loaded ? '<a class="btn" href="#/chess">Back to chess lobby</a>' : '';
+      board.draw();
+      return;
+    }
+    const { W, B, inviter, invitee, accepted, declined, cancelled, result, drawOffer, g } = state;
+    const myColor = me === W ? 'w' : me === B ? 'b' : null;
+    if (!oriented) { board.setOrientation(myColor === 'b' ? 'b' : 'w'); oriented = true; }
+    const topColor = board.orientation === 'w' ? 'b' : 'w';
+    $('#pTop', el).innerHTML = playerRow(topColor === 'w' ? W : B, topColor);
+    $('#pBot', el).innerHTML = playerRow(topColor === 'w' ? B : W, topColor === 'w' ? 'b' : 'w');
+    board.draw();
+    $('#moves', el).innerHTML = moveList(g);
+    $('#moves', el).scrollTop = 1e6;
+
+    let status = '', actions = '';
+    if (declined) status = `${displayName(invitee)} declined the challenge.`;
+    else if (cancelled) status = 'This challenge was cancelled.';
+    else if (!accepted) {
+      if (me === invitee) {
+        status = `${displayName(inviter)} challenged you. You play ${myColor === 'w' ? 'White' : 'Black'}.${state.inv.note ? ` “${state.inv.note}”` : ''}`;
+        actions = '<button class="btn primary" data-act="accept">Accept challenge</button><button class="btn ghost" data-act="decline">Decline</button>';
+      } else if (me === inviter) {
+        status = `Waiting for ${displayName(invitee)} to accept. They got a DM with code ${code}.`;
+        actions = '<button class="btn" data-act="resend">Resend DM</button><button class="btn ghost" data-act="cancel">Cancel challenge</button>';
+      } else status = 'Waiting for the players to start. You are spectating.';
+    } else if (result) {
+      status = result.winner ? `${result.text} ${result.winner === me ? 'You win!' : myColor ? 'You lost.' : `${displayName(result.winner)} wins.`}` : result.text;
+      if (myColor) actions = '<button class="btn primary" data-act="rematch">Rematch</button>';
+    } else {
+      const turnPk = g.turn() === 'w' ? W : B;
+      status = myColor ? (turnPk === me ? `Your move${g.inCheck() ? ' — you are in check!' : ''}` : `Waiting for ${displayName(turnPk)} to move…`) : `${g.turn() === 'w' ? 'White' : 'Black'} to move. You are spectating.`;
+      if (myColor) {
+        if (drawOffer && drawOffer.author !== me) actions += '<button class="btn primary" data-act="draw-accept">Accept draw</button><button class="btn ghost" data-act="draw-decline">Decline draw</button>';
+        else if (drawOffer) actions += '<span class="muted small">Draw offered</span>';
+        else actions += '<button class="btn ghost" data-act="draw-offer">Offer draw</button>';
+        actions += '<button class="btn danger" data-act="resign">Resign</button>';
+      }
+    }
+    actions += '<button class="btn ghost" data-act="flip">Flip board</button>';
+    $('#status', el).textContent = status;
+    $('#actions', el).innerHTML = actions;
+    drawChat();
+  }
+
+  const gchat = $('#gchat', el);
+  let chatBuilt = false;
+  function drawChat() {
+    if (!state || !me || (me !== state.W && me !== state.B)) return;
+    const opp = opponent();
+    if (!chatBuilt) {
+      chatBuilt = true;
+      gchat.hidden = false;
+      gchat.innerHTML = `<h2>Chat with ${nameTag(opp)}</h2><div class="dm-msgs small-thread" id="gMsgs"></div>
+        <form class="composer" id="gForm"><input name="text" maxlength="500" placeholder="Encrypted DM to your opponent" aria-label="Message"><button class="btn primary sm">Send</button></form>`;
+      $('#gForm', el).addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const t = e.target.text.value.trim();
+        if (!t) return;
+        e.target.text.value = '';
+        try { await sendDM(opp, t); } catch (ex) { toast(ex.message, { type: 'err' }); }
+      });
+    }
+    const box = $('#gMsgs', el);
+    const msgs = thread(opp).slice(-30);
+    box.innerHTML = msgs.length ? msgs.map(bubble).join('') : '<p class="empty">Messages you send here are private DMs.</p>';
+    box.scrollTop = box.scrollHeight;
+  }
+
+  $('#actions', el).addEventListener('click', async (e) => {
+    const act = e.target.closest('[data-act]')?.dataset.act;
+    if (!act) return;
+    if (act === 'flip') { board.flip(); draw(); return; }
+    if (!me) return;
+    const ply = state.ply;
+    if (act === 'accept') { await send({ type: 'accept' }); saveMine({ code, opp: opponent(), white: state.W, at: state.inv.at, byMe: false }); }
+    else if (act === 'decline') await send({ type: 'decline' });
+    else if (act === 'cancel') await send({ type: 'cancel' });
+    else if (act === 'resend') {
+      try { await sendDM(opponent(), inviteText(code, opponent(), me === state.W ? 'w' : 'b', state.inv.note)); toast('Invite DM sent again'); } catch (ex) { toast(ex.message, { type: 'err' }); }
+    } else if (act === 'resign') {
+      if (await confirmBox('Resign this game?', 'Your opponent will be awarded the win.', 'Resign', true)) await send({ type: 'resign', ply });
+    } else if (act === 'draw-offer') { await send({ type: 'draw-offer', ply }); toast('Draw offered'); }
+    else if (act === 'draw-accept') await send({ type: 'draw-accept', ply });
+    else if (act === 'draw-decline') await send({ type: 'draw-decline', ply });
+    else if (act === 'rematch') {
+      try {
+        const next = await createChallenge(opponent(), me === state.W ? 'b' : 'w', 'Rematch!');
+        location.hash = '#/chess/' + next;
+      } catch (ex) { toast(ex.message, { type: 'err' }); }
+    }
+  });
+
+  const recompute = () => {
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(() => {
+      state = computeGame(code, events);
+      if (state) [state.W, state.B].forEach((pk) => remember(pk));
+      draw();
+    });
+  };
+  const sub = pool.subscribe([{ kinds: [KIND.CHESS], '#t': [codeTag(code)], limit: 1000 }], {
+    onevent: (ev) => { events.set(ev.id, ev); recompute(); },
+    oneose: () => { loaded = true; recompute(); },
+  }, { eoseTimeout: 6000 });
+  const offInbox = inboxChanged.on(() => { if (state) drawChat(); });
+  draw();
+  return () => { sub.close(); offInbox(); cancelAnimationFrame(raf); };
+}
+
+function offlineGame(el, mode) {
+  const key = 'bg.chess.' + mode;
+  const g = new Chess();
+  try { const pgn = store.get(key); if (pgn) g.loadPgn(pgn); } catch { g.reset(); }
+  let level = store.get('bg.chess.level', 2), thinking = false;
+  el.innerHTML = `
+  <section class="band chess-game">
+    <div class="chess-wrap">
+      <div class="board-col">
+        <div class="player" id="pTop"></div>
+        <div id="board"></div>
+        <div class="player" id="pBot"></div>
+      </div>
+      <aside class="side">
+        <div class="panel">
+          <h1 class="h2">${mode === 'bot' ? 'You vs BradBot' : 'Pass and play'}</h1>
+          ${mode === 'bot' ? `<fieldset class="seg small"><legend class="flabel">BradBot level</legend>
+            ${[[1, 'Easy'], [2, 'Normal'], [3, 'Hard']].map(([v, l]) => `<label><input type="radio" name="lvl" value="${v}" ${v === level ? 'checked' : ''}><span>${l}</span></label>`).join('')}</fieldset>` : '<p class="muted">Two players, one screen. The board stays put; take turns.</p>'}
+        </div>
+        <div class="panel status-panel"><p class="status" id="status"></p>
+          <div class="row-btns"><button class="btn primary" id="newG">New game</button><button class="btn ghost" id="undo">Undo</button><button class="btn ghost" id="flip">Flip board</button></div></div>
+        <div class="panel"><h2>Moves</h2><ol class="moves" id="moves"></ol></div>
+        <div class="panel"><p class="muted small">Want a real opponent? <a href="#/chess">Challenge a player online</a>.</p></div>
+      </aside>
+    </div>
+  </section>`;
+  const board = createBoard($('#board', el), {
+    getGame: () => g,
+    myColor: () => (mode === 'bot' ? (thinking ? null : 'w') : 'both'),
+    onMove: (m) => {
+      try { g.move(m); } catch { return; }
+      update();
+      if (mode === 'bot' && !g.isGameOver()) {
+        thinking = true;
+        update();
+        setTimeout(() => {
+          const bm = botMove(g, level);
+          if (bm) g.move(bm);
+          thinking = false;
+          update();
+        }, 120);
+      }
+    },
+  });
+  const pl = (labelHtml, color) => `<div class="who static"><span class="av bot" style="--s:36px"><b>${color === 'w' ? '♔' : '♚'}&#xFE0E;</b></span><span><b>${labelHtml}</b><small><i class="dot ${color}"></i>${color === 'w' ? 'White' : 'Black'}</small></span></div>`;
+  function update() {
+    const s = boardStatus(g);
+    const you = session.pubkey ? `${nameTag(session.pubkey)} (you)` : 'You';
+    const top = board.orientation === 'w' ? 'b' : 'w';
+    const bottom = top === 'w' ? 'b' : 'w';
+    const label = (c) => (mode === 'bot' ? (c === 'w' ? you : 'BradBot') : c === 'w' ? 'White' : 'Black');
+    $('#pTop', el).innerHTML = pl(label(top), top);
+    $('#pBot', el).innerHTML = pl(label(bottom), bottom);
+    $('#status', el).textContent = thinking ? 'BradBot is thinking…' : s.text;
+    $('#moves', el).innerHTML = moveList(g);
+    $('#moves', el).scrollTop = 1e6;
+    board.draw();
+    store.set(key, g.pgn());
+  }
+  $('#newG', el).onclick = () => { g.reset(); board.deselect(); update(); };
+  $('#undo', el).onclick = () => { if (thinking) return; g.undo(); if (mode === 'bot' && g.turn() === 'b') g.undo(); board.deselect(); update(); };
+  $('#flip', el).onclick = () => { board.flip(); update(); };
+  $$('[name=lvl]', el).forEach((r) => r.addEventListener('change', () => { level = +r.value; store.set('bg.chess.level', level); }));
+  update();
+}
+
+// ─── Global watcher: toast when someone challenges you or moves ─────────────
+let watch = null;
+function startChessWatcher() {
+  watch?.close();
+  watch = null;
+  const me = session.pubkey;
+  if (!me) return;
+  watch = pool.subscribe([{ kinds: [KIND.CHESS], '#p': [me], since: now() - 5 }], {
+    onevent: (ev) => {
+      if (ev.pubkey === me) return;
+      let c; try { c = JSON.parse(ev.content); } catch { return; }
+      if (!CODE_RE.test(c?.code || '')) return;
+      if (location.hash.startsWith('#/chess/' + c.code)) return;
+      const who = displayName(ev.pubkey);
+      const msg = {
+        invite: `${who} challenged you to chess!`,
+        accept: `${who} accepted your chess challenge.`,
+        move: `${who} played ${typeof c.san === 'string' ? c.san.slice(0, 10) : 'a move'} in game ${c.code}.`,
+        resign: `${who} resigned in game ${c.code}.`,
+        'draw-offer': `${who} offers a draw in game ${c.code}.`,
+      }[c.type];
+      if (msg) toast(msg, { action: 'Open game', onAction: () => { location.hash = '#/chess/' + c.code; }, timeout: 9000 });
+    },
+  });
+}
+
+const npubOf = (pk) => nip19.npubEncode(pk);
+
+return { render, startChessWatcher, npubOf };
+})();
+
+// ── pages/games.js ──
+const __m_pages_games = (() => {
+// Games loaded from the GitHub repo: Games/<Name>.html, thumbnail GameThumbnails/<Name>.<img>.
+// Each game runs in a sandboxed iframe (no access to this site's storage, so your keys stay safe).
+const { GAMES_DIR, THUMBS_DIR } = __m_config;
+const { getGames, getGameHtml, blobUrl, repoUrl } = __m_github;
+const { $, esc, toast, store } = __m_util;
+
+// Placeholder tiles stay in the blue family (cyan → violet) so they match the theme.
+const hue = (s) => 185 + [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 90, 7);
+
+function card(g) {
+  return `<a class="game-card" href="#/play/${encodeURIComponent(g.name)}">
+    <div class="thumb" style="--h:${hue(g.name)}">
+      ${g.thumb ? `<img src="${esc(g.thumb)}" alt="" loading="lazy" onerror="this.remove()">` : ''}
+      <span>${esc([...g.name][0]?.toUpperCase() || '?')}</span>
+    </div>
+    <div class="gc-body"><b>${esc(g.name)}</b><small>Play</small></div></a>`;
+}
+
+const chessCard = `<a class="game-card chess-card" href="#/chess">
+    <div class="thumb chess-thumb"><span>♞&#xFE0E;</span></div>
+    <div class="gc-body"><b>Chess</b><small>Online</small></div></a>`;
+
+function render(el) {
+  el.innerHTML = `
+  <section class="band">
+    <div class="page-head">
+      <h1>Games</h1>
+      <p class="lead">Every game here lives in the <a href="${esc(repoUrl)}/tree/main/${GAMES_DIR}" target="_blank" rel="noopener">${GAMES_DIR}</a> folder on GitHub.</p>
+    </div>
+    <div class="game-grid" id="gg"><div class="game-card skeleton"></div><div class="game-card skeleton"></div><div class="game-card skeleton"></div></div>
+  </section>`;
+  const gg = $('#gg', el);
+  getGames().then((list) => {
+    gg.innerHTML = chessCard + list.map(card).join('') + (list.length ? '' : `
+      <div class="game-empty panel"><h2>No games yet</h2>
+        <p class="muted">Add a file like <code>${GAMES_DIR}/Snake.html</code> to the repo and it shows up here as “Snake”. Put a matching <code>${THUMBS_DIR}/Snake.png</code> for its thumbnail.</p>
+        <a class="btn sm" target="_blank" rel="noopener" href="${esc(repoUrl)}/new/main/${GAMES_DIR}">Add a game on GitHub</a></div>`);
+  }).catch((ex) => {
+    gg.innerHTML = chessCard + `<div class="game-empty panel"><h2>Couldn't load games</h2><p class="muted">${esc(ex.message)}</p></div>`;
+  });
+}
+
+// The sandbox has no storage, so games get a stand-in localStorage/sessionStorage.
+// localStorage writes are sent to this page and kept per game (bg.save.<name>), so saves and high scores survive.
+function storageShim(saved) {
+  const init = JSON.stringify(saved).replace(/</g, '\\u003c');
+  return `<script>(function(){
+  function S(d,persist){var m=Object.assign({},d);var api={
+    getItem:function(k){k=String(k);return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null},
+    setItem:function(k,v){m[String(k)]=String(v);sync()},removeItem:function(k){delete m[String(k)];sync()},
+    clear:function(){m={};sync()},key:function(i){return Object.keys(m)[i]||null}};
+    Object.defineProperty(api,'length',{get:function(){return Object.keys(m).length}});
+    function sync(){if(persist)try{parent.postMessage({bgSave:m},'*')}catch(e){}}
+    return new Proxy(api,{get:function(t,p){return p in t?t[p]:t.getItem(p)},set:function(t,p,v){t.setItem(p,v);return true},
+      deleteProperty:function(t,p){t.removeItem(p);return true}});}
+  try{window.localStorage.length}catch(e){
+    Object.defineProperty(window,'localStorage',{value:S(${init},true),configurable:true});
+    Object.defineProperty(window,'sessionStorage',{value:S({},false),configurable:true});}
+})();<\/script>`;
+}
+const MAX_SAVE = 512 * 1024;
+
+function renderPlay(el, name) {
+  el.innerHTML = `
+  <section class="band play-band">
+    <div class="play-bar">
+      <a class="btn sm" href="#/games" aria-label="Back to games">‹ Games</a>
+      <h1 class="play-title">${esc(name)}</h1>
+      <div class="row-btns">
+        <button class="btn sm" id="reload">Restart</button>
+        <button class="btn sm" id="fs">Full screen</button>
+        <a class="btn sm ghost" id="src" target="_blank" rel="noopener">Source</a>
+      </div>
+    </div>
+    <div class="stage" id="stage"><div class="stage-msg"><span class="spinner"></span>Loading ${esc(name)}…</div></div>
+  </section>`;
+  const stage = $('#stage', el);
+  let html = null, frame = null, saveKey = null;
+  const mount = () => {
+    const f = document.createElement('iframe');
+    f.title = name;
+    f.setAttribute('sandbox', 'allow-scripts allow-pointer-lock allow-forms allow-modals allow-popups');
+    f.setAttribute('allow', 'fullscreen; gamepad; autoplay');
+    const shim = storageShim(store.get(saveKey, {}));
+    f.srcdoc = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (h) => h + shim) : shim + html;
+    stage.replaceChildren(f);
+    frame = f;
+    f.focus();
+  };
+  const onMsg = (e) => {
+    if (!frame || e.source !== frame.contentWindow || !e.data || typeof e.data.bgSave !== 'object') return;
+    const clean = {};
+    for (const [k, v] of Object.entries(e.data.bgSave)) clean[String(k)] = String(v);
+    if (JSON.stringify(clean).length <= MAX_SAVE) store.set(saveKey, clean);
+  };
+  window.addEventListener('message', onMsg);
+  getGames().then(async (list) => {
+    const game = list.find((g) => g.name === name) || list.find((g) => g.name.toLowerCase() === name.toLowerCase());
+    if (!game) {
+      stage.innerHTML = `<div class="stage-msg"><div><h2>Game not found</h2><p class="muted">There's no ${esc(GAMES_DIR)}/${esc(name)}.html in the repo.</p><a class="btn" href="#/games">All games</a></div></div>`;
+      return;
+    }
+    $('#src', el).href = blobUrl(game.path);
+    saveKey = 'bg.save.' + game.name;
+    html = await getGameHtml(game);
+    mount();
+  }).catch((ex) => {
+    stage.innerHTML = `<div class="stage-msg"><div><h2>Couldn't load the game</h2><p class="muted">${esc(ex.message)}</p></div></div>`;
+  });
+  $('#reload', el).onclick = () => { if (html) mount(); };
+  $('#fs', el).onclick = () => { stage.requestFullscreen?.().catch(() => toast('Full screen is not available here')); };
+  return () => window.removeEventListener('message', onMsg);
+}
+
+return { card, render, renderPlay };
+})();
+
+// ── pages/signin.js ──
+const __m_pages_signin = (() => {
+const { session, signIn, signUp, signInExtension, signInKey, signInGuest } = __m_auth;
+const { $, $$, esc } = __m_util;
+const { nameTag } = __m_profiles;
+
+function goBack(fallback = '#/account') {
+  let back = null;
+  try { back = sessionStorage.getItem('bg.return'); sessionStorage.removeItem('bg.return'); } catch { /* ignore */ }
+  location.hash = back && back !== '#/signin' ? back : fallback;
+}
+
+function render(el) {
+  if (session.pubkey) {
+    el.innerHTML = `<section class="band center"><div class="panel narrow">
+      <h1>You're signed in</h1><p>Signed in as ${nameTag(session.pubkey)}.</p>
+      <div class="row-btns"><a class="btn primary" href="#/account">Your account</a><a class="btn" href="#/chess">Play chess</a></div></div></section>`;
+    return;
+  }
+  el.innerHTML = `
+  <section class="band auth-page">
+    <div class="panel auth-card">
+      <h1>Sign in to BradGPT Games</h1>
+      <p class="muted">One account for chess, chat, DMs and your GitHub link.</p>
+      <div class="tabs" role="tablist">
+        <button role="tab" data-tab="id" class="on" aria-selected="true">BradGPT ID</button>
+        <button role="tab" data-tab="ext" aria-selected="false">Nostr extension</button>
+        <button role="tab" data-tab="key" aria-selected="false">Secret key</button>
+        <button role="tab" data-tab="guest" aria-selected="false">Guest</button>
+      </div>
+
+      <div class="pane" data-pane="id">
+        <div class="mode-switch" role="group" aria-label="Sign in or create">
+          <button type="button" data-mode="in" class="on">I have an ID</button>
+          <button type="button" data-mode="up">Create a BradGPT ID</button>
+        </div>
+        <form id="idForm" class="form">
+          <label>Username<input name="username" autocomplete="username" required maxlength="20" placeholder="e.g. brad_plays"></label>
+          <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+          <label class="up-only">Confirm password<input name="confirm" type="password" autocomplete="new-password"></label>
+          <label class="check up-only"><input type="checkbox" name="backup" checked><span>Back up my encrypted key to Nostr relays so I can sign in on any device (needs a 12+ character password)</span></label>
+          <label class="check"><input type="checkbox" name="remember" checked><span>Keep me signed in on this device</span></label>
+          <p class="err" id="idErr" role="alert"></p>
+          <button class="btn primary wide" id="idBtn">Sign in</button>
+        </form>
+      </div>
+
+      <div class="pane" data-pane="ext" hidden>
+        <p>Use a NIP-07 browser extension such as Alby, nos2x or Nostash. Your secret key never touches this site.</p>
+        <button class="btn primary wide" id="extBtn">Connect extension</button>
+        <p class="err" id="extErr" role="alert"></p>
+      </div>
+
+      <div class="pane" data-pane="key" hidden>
+        <form id="keyForm" class="form">
+          <label>Secret key<input name="key" type="password" autocomplete="off" placeholder="nsec1… or 64-character hex"></label>
+          <label class="check"><input type="checkbox" name="remember" checked><span>Keep me signed in on this device</span></label>
+          <p class="err" id="keyErr" role="alert"></p>
+          <button class="btn primary wide">Sign in with key</button>
+        </form>
+        <p class="muted small">Keys stay in this browser. Only paste keys on sites you trust.</p>
+      </div>
+
+      <div class="pane" data-pane="guest" hidden>
+        <p>Jump straight in with a throwaway identity. You can turn it into a BradGPT ID later from your account page.</p>
+        <button class="btn primary wide" id="guestBtn">Play as guest</button>
+      </div>
+    </div>
+
+    <aside class="auth-side">
+      <h2>Your BradGPT ID links to</h2>
+      <ul class="linklist">
+        <li><b>Chess</b><span>Challenges by DM, game codes, history</span></li>
+        <li><b>Chat rooms</b><span>Lobby, Chess talk, Dev &amp; GitHub</span></li>
+        <li><b>DMs</b><span>End-to-end encrypted messages</span></li>
+        <li><b>GitHub</b><span>Verified with a public gist</span></li>
+        <li><b>Nostr</b><span>The same identity works in any Nostr app</span></li>
+      </ul>
+    </aside>
+  </section>`;
+
+  $$('.tabs [data-tab]', el).forEach((b) => b.addEventListener('click', () => {
+    $$('.tabs [data-tab]', el).forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-selected', x === b); });
+    $$('.pane', el).forEach((p) => { p.hidden = p.dataset.pane !== b.dataset.tab; });
+  }));
+
+  const form = $('#idForm', el);
+  let mode = 'in';
+  $$('.mode-switch [data-mode]', el).forEach((b) => b.addEventListener('click', () => {
+    mode = b.dataset.mode;
+    $$('.mode-switch [data-mode]', el).forEach((x) => x.classList.toggle('on', x === b));
+    form.classList.toggle('up', mode === 'up');
+    form.password.autocomplete = mode === 'up' ? 'new-password' : 'current-password';
+    $('#idBtn', el).textContent = mode === 'up' ? 'Create BradGPT ID' : 'Sign in';
+    $('#idErr', el).textContent = '';
+  }));
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const err = $('#idErr', el), btn = $('#idBtn', el);
+    const label = btn.textContent;
+    err.textContent = '';
+    const username = form.username.value, password = form.password.value;
+    if (mode === 'up' && password !== form.confirm.value) { err.textContent = 'Passwords do not match.'; return; }
+    btn.disabled = true;
+    btn.textContent = mode === 'up' ? 'Creating your ID…' : 'Unlocking…';
+    try {
+      if (mode === 'up') {
+        await signUp({ username, password, backup: form.backup.checked, remember: form.remember.checked });
+        location.hash = '#/account';
+      } else {
+        await signIn({ username, password, remember: form.remember.checked });
+        goBack();
+      }
+    } catch (ex) {
+      err.textContent = ex.message;
+      btn.disabled = false;
+      btn.textContent = label;
+    }
+  });
+
+  $('#extBtn', el).addEventListener('click', async () => {
+    try { await signInExtension(); goBack(); } catch (ex) { $('#extErr', el).textContent = ex.message; }
+  });
+
+  $('#keyForm', el).addEventListener('submit', (e) => {
+    e.preventDefault();
+    try { signInKey(e.target.key.value, e.target.remember.checked); goBack(); } catch (ex) { $('#keyErr', el).textContent = ex.message; }
+  });
+
+  $('#guestBtn', el).addEventListener('click', async () => { await signInGuest(); goBack('#/'); });
+}
+
+return { render };
+})();
+
+// ── pages/account.js ──
+const __m_pages_account = (() => {
+const {
+  session, signOut, latestOwnProfile, updateProfile, claimUsername, secretKeyNsec, METHOD_LABEL, registrationIssue,
+} = __m_auth;
+const { pool, nip19, getRelayUrls } = __m_nostr;
+const { DEFAULT_RELAYS, GITHUB_REPO, USERS_FILE } = __m_config;
+const { avatar, nameTag, getProfile, profileUpdated } = __m_profiles;
+const { getUser, proofText, gistIdFrom, verifyGist, repoUrl, blobUrl } = __m_github;
+const { loadRegistry, registryChanged } = __m_registry;
+const { $, esc, store, toast, copyText, confirmBox, modal, signInPrompt } = __m_util;
+
+function render(el) {
+  if (!session.pubkey) { el.innerHTML = signInPrompt('Your account page shows your profile, linked GitHub, keys and stats.'); return; }
+  const pk = session.pubkey;
+  const npub = nip19.npubEncode(pk);
+  const local = session.signer.type === 'local';
+  const myGames = store.get('bg.chess.mine', []);
+
+  el.innerHTML = `
+  <section class="band">
+    <div class="acct-head">
+      ${avatar(pk, 88)}
+      <div>
+        <h1>${nameTag(pk)}</h1>
+        <p class="muted"><span class="pill">${esc(METHOD_LABEL[session.method] || 'Signed in')}</span>
+          ${session.username ? `<span class="pill alt">@${esc(session.username)}</span>` : ''}</p>
+        <div class="idrow"><code>${esc(npub.slice(0, 24))}…</code><button class="btn sm ghost" id="cpNpub">Copy npub</button></div>
+      </div>
+      <button class="btn ghost" id="signOut">Sign out</button>
+    </div>
+
+    <div class="acct-grid">
+      <div class="panel" id="regPanel"><h2>Player registry</h2><p class="muted">Checking ${esc(USERS_FILE)}…</p></div>
+
+      <form class="panel" id="profileForm">
+        <h2>Profile</h2>
+        <label>Display name<input name="display_name" maxlength="50"></label>
+        <label>About<textarea name="about" rows="3" maxlength="300"></textarea></label>
+        <label>Picture URL<input name="picture" type="url" placeholder="https://…"></label>
+        <button class="btn primary">Save profile</button>
+        <p class="muted small">Saved as your Nostr profile, so it shows up in other Nostr apps too.</p>
+      </form>
+
+      <div class="panel" id="ghPanel"><h2>GitHub</h2><div id="ghBody"><p class="muted">Loading…</p></div></div>
+
+      <div class="panel">
+        <h2>Linked to your account</h2>
+        <ul class="linked">
+          <li><span>BradGPT ID</span><b>${session.username ? '@' + esc(session.username) : 'not claimed'}</b></li>
+          <li><span>Nostr</span><a target="_blank" rel="noopener" href="https://njump.me/${npub}">${esc(npub.slice(0, 14))}…</a></li>
+          <li><span>GitHub</span><b id="ghLinked">…</b></li>
+          <li><span>Chess challenges</span><a href="#/chess">${myGames.length} game${myGames.length === 1 ? '' : 's'}</a></li>
+          <li><span>Project repo</span><a target="_blank" rel="noopener" href="${esc(repoUrl)}">${esc(GITHUB_REPO)}</a></li>
+        </ul>
+      </div>
+
+      <div class="panel" id="idPanel"></div>
+
+      <div class="panel">
+        <h2>Keys</h2>
+        ${local ? `<p>Your secret key is your account. Back it up somewhere safe; anyone with it can post as you.</p>
+          <button class="btn" id="revealKey">Show secret key</button>`
+    : '<p>Your keys live in your Nostr extension. Nothing secret is stored by this site.</p>'}
+      </div>
+
+      <form class="panel" id="relayForm">
+        <h2>Relays</h2>
+        <p class="muted small" id="relayStat"></p>
+        <label>One relay per line<textarea name="relays" rows="5" spellcheck="false"></textarea></label>
+        <div class="row-btns"><button class="btn primary">Save and reload</button><button type="button" class="btn ghost" id="resetRelays">Reset</button></div>
+      </form>
+    </div>
+  </section>`;
+
+  $('#cpNpub', el).onclick = () => copyText(npub, 'npub copied');
+  $('#signOut', el).onclick = async () => {
+    if (session.method === 'guest' && !(await confirmBox('Sign out of guest?', 'Guest identities are lost on sign-out unless you saved the secret key or claimed a BradGPT ID.', 'Sign out', true))) return;
+    signOut();
+    location.hash = '#/';
+  };
+
+  // Profile form
+  const pf = $('#profileForm', el);
+  latestOwnProfile().then(({ content }) => {
+    pf.display_name.value = content.display_name || content.name || '';
+    pf.about.value = content.about || '';
+    pf.picture.value = content.picture || '';
+  }).catch(() => {});
+  pf.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = pf.querySelector('button');
+    btn.disabled = true;
+    try {
+      await updateProfile({ display_name: pf.display_name.value.trim(), about: pf.about.value.trim(), picture: pf.picture.value.trim() });
+      toast('Profile saved');
+    } catch (ex) { toast(ex.message, { type: 'err' }); }
+    btn.disabled = false;
+  });
+
+  // GitHub
+  const drawGh = () => drawGithub($('#ghBody', el), $('#ghLinked', el), npub);
+  drawGh();
+  const offP = profileUpdated.on((who) => { if (who === pk) drawGh(); });
+
+  // Users/users.json registration
+  const regP = $('#regPanel', el);
+  const drawReg = (list) => drawRegistry(regP, list.find((u) => u.pubkey === pk));
+  loadRegistry().then(drawReg);
+  const offR = registryChanged.on(drawReg);
+  const off = () => { offP(); offR(); };
+
+  // BradGPT ID claim
+  const idp = $('#idPanel', el);
+  if (session.username && session.method === 'bradgpt') {
+    idp.innerHTML = `<h2>BradGPT ID</h2><p>You sign in as <b>@${esc(session.username)}</b> with your password.</p>
+      <p class="muted small">Your key is encrypted with your password (NIP-49). If you turned on cloud backup, you can sign in on any device.</p>`;
+  } else if (session.username) {
+    idp.innerHTML = `<h2>BradGPT ID</h2><p>Your username is <b>@${esc(session.username)}</b>.</p>`;
+  } else {
+    idp.innerHTML = `<h2>Claim a BradGPT ID</h2>
+      <p>${local ? 'Pick a username and password so you can sign back in to this identity anywhere.' : 'Reserve a username for your Nostr identity. You will keep signing in with your extension.'}</p>
+      <form id="claimForm" class="form">
+        <label>Username<input name="username" maxlength="20" required></label>
+        ${local ? `<label>Password<input name="password" type="password" autocomplete="new-password" required></label>
+        <label class="check"><input type="checkbox" name="backup" checked><span>Back up encrypted key to relays (12+ character password)</span></label>` : ''}
+        <p class="err" role="alert"></p>
+        <button class="btn primary">Claim username</button>
+      </form>`;
+    const cf = $('#claimForm', idp);
+    cf.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = cf.querySelector('button');
+      btn.disabled = true;
+      cf.querySelector('.err').textContent = '';
+      try {
+        await claimUsername({ username: cf.username.value, password: cf.password?.value || '', backup: cf.backup?.checked ?? false });
+        toast('BradGPT ID claimed');
+      } catch (ex) { cf.querySelector('.err').textContent = ex.message; btn.disabled = false; }
+    });
+  }
+
+  // Keys
+  $('#revealKey', el)?.addEventListener('click', async () => {
+    if (!(await confirmBox('Show your secret key?', 'Anyone who sees this key can take over your account. Make sure nobody is looking at your screen.', 'Show key', true))) return;
+    const nsec = secretKeyNsec();
+    const m = modal(`<h2>Your secret key</h2><p class="muted">Store it in a password manager.</p><textarea class="copybox" readonly></textarea><div class="row-btns end"><button class="btn primary" data-c>Copy</button></div>`);
+    m.el.querySelector('textarea').value = nsec;
+    m.el.querySelector('[data-c]').onclick = () => copyText(nsec, 'Secret key copied');
+  });
+
+  // Relays
+  const rf = $('#relayForm', el);
+  rf.relays.value = getRelayUrls().join('\n');
+  const st = pool.summary();
+  $('#relayStat', el).textContent = `Connected to ${st.open} of ${st.total}: ${st.list.map((r) => `${r.url.replace('wss://', '')} (${r.status})`).join(', ')}`;
+  rf.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const list = rf.relays.value.split(/\s+/).map((s) => s.trim()).filter((s) => /^wss?:\/\/[^\s]+$/.test(s));
+    if (!list.length) { toast('Add at least one wss:// relay', { type: 'err' }); return; }
+    store.set('bg.relays', list);
+    location.reload();
+  });
+  $('#resetRelays', el).onclick = () => { rf.relays.value = DEFAULT_RELAYS.join('\n'); };
+
+  return off;
+}
+
+function drawRegistry(box, me) {
+  if (me) {
+    box.innerHTML = `<h2>Player registry</h2>
+      <p><span class="ver ok">registered</span> You're in <a class="gold" target="_blank" rel="noopener" href="${esc(blobUrl(USERS_FILE))}">${esc(USERS_FILE)}</a>.</p>
+      <ul class="linked"><li><span>Username</span><b>@${esc(me.username)}</b></li>
+        <li><span>GitHub</span><a target="_blank" rel="noopener" href="https://github.com/${esc(me.github)}">@${esc(me.github)}</a></li>
+        ${me.joined ? `<li><span>Joined</span><b>${esc(me.joined)}</b></li>` : ''}</ul>`;
+    return;
+  }
+  const gh = getProfile(session.pubkey)?.github?.login || '';
+  box.innerHTML = `<h2>Join the player registry</h2>
+    <p>Add yourself to <a class="gold" target="_blank" rel="noopener" href="${esc(blobUrl(USERS_FILE))}">${esc(USERS_FILE)}</a> on GitHub. Your username is reserved and tied to your GitHub account.</p>
+    <form class="form" id="regForm">
+      <label>Username<input name="username" maxlength="20" required value="${esc(session.username && !/^guest_/.test(session.username) ? session.username : '')}"></label>
+      <label>GitHub username<input name="github" maxlength="39" required placeholder="octocat" value="${esc(gh)}"></label>
+      <p class="err" role="alert"></p>
+      <div class="row-btns"><button class="btn primary">Register on GitHub</button><button type="button" class="btn ghost" id="regRefresh">I've registered, refresh</button></div>
+      <p class="muted small">Opens a prefilled GitHub issue. Submit it while signed in to that GitHub account; a bot adds you within a minute.</p>
+    </form>`;
+  const f = box.querySelector('#regForm');
+  f.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const err = f.querySelector('.err');
+    err.textContent = '';
+    try {
+      const url = await registrationIssue({ username: f.username.value, github: f.github.value });
+      window.open(url, '_blank', 'noopener');
+    } catch (ex) { err.textContent = ex.message; }
+  });
+  box.querySelector('#regRefresh').onclick = async (e) => {
+    e.target.disabled = true;
+    const list = await loadRegistry(true);
+    if (!list.some((u) => u.pubkey === session.pubkey)) { toast('Not in the registry yet. The bot can take a minute.'); e.target.disabled = false; }
+  };
+}
+
+function drawGithub(box, linkedEl, npub) {
+  const p = getProfile(session.pubkey);
+  if (p?.github) {
+    linkedEl.innerHTML = `<a target="_blank" rel="noopener" href="https://github.com/${esc(p.github.login)}">@${esc(p.github.login)}</a>`;
+    box.innerHTML = `<div class="gh-card" id="ghCardMe"><p>Linked to <b>@${esc(p.github.login)}</b> <span class="ver" id="ghV">checking…</span></p></div>
+      <div class="row-btns"><a class="btn ghost" target="_blank" rel="noopener" href="https://gist.github.com/${esc(p.github.login)}/${esc(p.github.proof)}">View proof gist</a><button class="btn ghost" id="ghUnlink">Unlink</button></div>`;
+    getUser(p.github.login).then((u) => {
+      const c = box.querySelector('#ghCardMe');
+      if (c) c.insertAdjacentHTML('afterbegin', `<img class="gh-av" src="${esc(u.avatar_url)}" alt=""><div class="gh-meta"><b>${esc(u.name || u.login)}</b><small>${u.public_repos} public repos · ${u.followers} followers</small></div>`);
+    }).catch(() => {});
+    verifyGist(p.github.login, p.github.proof, npub).then((ok) => {
+      const v = box.querySelector('#ghV');
+      if (v) { v.textContent = ok ? 'verified' : 'proof not found'; v.className = 'ver ' + (ok ? 'ok' : 'bad'); }
+    }).catch(() => { const v = box.querySelector('#ghV'); if (v) v.textContent = 'could not check'; });
+    box.querySelector('#ghUnlink').onclick = async () => {
+      if (!(await confirmBox('Unlink GitHub?', 'Your profile will stop showing your GitHub account.', 'Unlink', true))) return;
+      try { await updateProfile({}, { github: null }); toast('GitHub unlinked'); } catch (ex) { toast(ex.message, { type: 'err' }); }
+    };
+    return;
+  }
+  linkedEl.textContent = 'not linked';
+  const proof = proofText(npub);
+  box.innerHTML = `
+    <p>Link your GitHub account to your BradGPT profile. No password needed: you prove it with a public gist.</p>
+    <ol class="steps">
+      <li><label>Your GitHub username<div class="row"><input id="ghLogin" placeholder="octocat" maxlength="39"><button class="btn" id="ghCheck" type="button">Check</button></div></label><div id="ghUser"></div></li>
+      <li>Create a <b>public</b> gist containing this text:
+        <div class="proof"><code id="proofTxt"></code><button class="btn sm" id="ghCopy" type="button">Copy</button></div>
+        <a class="btn sm ghost" href="https://gist.github.com/" target="_blank" rel="noopener">Open gist.github.com</a></li>
+      <li><label>Paste the gist URL<input id="ghGist" placeholder="https://gist.github.com/you/…"></label></li>
+    </ol>
+    <label class="check"><input type="checkbox" id="ghAvatar" ${p?.picture ? '' : 'checked'}><span>Use my GitHub avatar as my picture</span></label>
+    <p class="err" id="ghErr" role="alert"></p>
+    <button class="btn primary" id="ghLink" type="button">Verify and link</button>`;
+  box.querySelector('#proofTxt').textContent = proof;
+  box.querySelector('#ghCopy').onclick = () => copyText(proof, 'Proof text copied');
+  const login = box.querySelector('#ghLogin');
+  let ghUser = null;
+  const check = async () => {
+    const out = box.querySelector('#ghUser');
+    ghUser = null;
+    if (!/^[A-Za-z0-9-]{1,39}$/.test(login.value.trim())) { out.innerHTML = '<p class="err">Enter a valid GitHub username.</p>'; return null; }
+    out.innerHTML = '<p class="muted small">Looking up…</p>';
+    try {
+      ghUser = await getUser(login.value.trim());
+      out.innerHTML = `<div class="gh-card"><img class="gh-av" src="${esc(ghUser.avatar_url)}" alt=""><div class="gh-meta"><b>${esc(ghUser.name || ghUser.login)}</b><small>@${esc(ghUser.login)} · ${ghUser.public_repos} repos</small></div></div>`;
+    } catch (ex) { out.innerHTML = `<p class="err">${esc(ex.message)}</p>`; }
+    return ghUser;
+  };
+  box.querySelector('#ghCheck').onclick = check;
+  box.querySelector('#ghLink').onclick = async () => {
+    const err = box.querySelector('#ghErr');
+    const btn = box.querySelector('#ghLink');
+    err.textContent = '';
+    const u = ghUser || (await check());
+    if (!u) return;
+    const gistId = gistIdFrom(box.querySelector('#ghGist').value);
+    if (!gistId) { err.textContent = 'Paste the full gist URL.'; return; }
+    btn.disabled = true;
+    btn.textContent = 'Checking gist…';
+    try {
+      if (!(await verifyGist(u.login, gistId, npub))) throw new Error(`That gist isn't owned by @${u.login} or doesn't contain the proof text.`);
+      const patch = box.querySelector('#ghAvatar').checked ? { picture: u.avatar_url } : {};
+      await updateProfile(patch, { github: { login: u.login, proof: gistId } });
+      toast(`GitHub @${u.login} linked`);
+    } catch (ex) {
+      err.textContent = ex.message;
+      btn.disabled = false;
+      btn.textContent = 'Verify and link';
+    }
+  };
+}
+
+return { render };
+})();
+
+// ── pages/home.js ──
+const __m_pages_home = (() => {
+const { KIND, GITHUB_REPO } = __m_config;
+const { pool } = __m_nostr;
+const { session } = __m_auth;
+const { remember } = __m_profiles;
+const { getRepo, getCommits, getGames, repoUrl } = __m_github;
+const { loadRegistry } = __m_registry;
+const { card } = __m_pages_games;
+const { roomId, msgRow } = __m_pages_chat;
+const { $, esc, timeAgo } = __m_util;
+
+const PIECES = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' };
+function miniBoard(fen) {
+  let html = '';
+  fen.split(' ')[0].split('/').forEach((row, r) => {
+    let f = 0;
+    for (const ch of row) {
+      if (/\d/.test(ch)) {
+        for (let i = 0; i < +ch; i++, f++) html += `<i class="${(r + f) % 2 ? 'dk' : 'lt'}"></i>`;
+      } else {
+        const color = ch === ch.toUpperCase() ? 'w' : 'b';
+        html += `<i class="${(r + f) % 2 ? 'dk' : 'lt'}"><span class="pc ${color}">${PIECES[ch.toLowerCase()]}&#xFE0E;</span></i>`;
+        f++;
+      }
+    }
+  });
+  return `<div class="mini-board" aria-hidden="true">${html}</div>`;
+}
+
+const GH_ICON = '<svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>';
+
+function render(el) {
+  el.innerHTML = `
+  <section class="hero">
+    <h1 class="brand">BradGPT Games</h1>
+    <p class="lead">Games straight from GitHub, online chess over Nostr, public chat and private messages — one account for all of it.</p>
+    <div class="cta">
+      <a class="btn primary lg" href="#/games">Browse games</a>
+      ${session.pubkey ? '<a class="btn lg" href="#/chess">Play chess</a>' : '<a class="btn lg" href="#/signin" data-return>Create a BradGPT ID</a>'}
+    </div>
+  </section>
+
+  <section class="band home-games">
+    <div class="sec-head"><h2>Games</h2><a href="#/games">See all</a></div>
+    <div class="game-grid" id="hg"><div class="game-card skeleton"></div><div class="game-card skeleton"></div><div class="game-card skeleton"></div><div class="game-card skeleton"></div></div>
+  </section>
+
+  <section class="band bento">
+    <a class="tile t-chess" href="#/chess">
+      ${miniBoard('r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQK2R w KQkq - 1 5')}
+      <div class="tile-text">
+        <h2>Chess</h2>
+        <p>Pick an opponent — they get a DM with a game code. Every move is a signed Nostr event. Or practise against BradBot.</p>
+        <span class="go">Play now <span aria-hidden="true">→</span></span>
+      </div>
+    </a>
+    <div class="tile t-chat">
+      <div class="sec-head"><h2>Lobby</h2><a href="#/chat/lobby">Open</a></div>
+      <div class="msgs peek" id="peek"><p class="empty">Connecting…</p></div>
+    </div>
+    <div class="tile t-gh">
+      <div class="sec-head"><h2>${GH_ICON} GitHub</h2><a target="_blank" rel="noopener" href="${esc(repoUrl)}">Repo</a></div>
+      <div id="ghBody"><p class="muted">Loading ${esc(GITHUB_REPO)}…</p></div>
+    </div>
+    <div class="tile t-stats">
+      <div><b id="hfRelays">…</b><span>relays live</span></div>
+      <div><b id="hfPlayers">…</b><span>registered players</span></div>
+      <div><b id="hfGames">…</b><span>games</span></div>
+    </div>
+  </section>`;
+
+  const hg = $('#hg', el);
+  getGames().then((list) => {
+    $('#hfGames', el).textContent = list.length + 1;
+    hg.innerHTML = list.slice(0, 7).map(card).join('') + `<a class="game-card chess-card" href="#/chess"><div class="thumb chess-thumb"><span>♞&#xFE0E;</span></div><div class="gc-body"><b>Chess</b><small>Online</small></div></a>`;
+  }).catch(() => {
+    $('#hfGames', el).textContent = '1';
+    hg.innerHTML = `<a class="game-card chess-card" href="#/chess"><div class="thumb chess-thumb"><span>♞&#xFE0E;</span></div><div class="gc-body"><b>Chess</b><small>Online</small></div></a>`;
+  });
+  loadRegistry().then((l) => { const e = $('#hfPlayers', el); if (e) e.textContent = l.length; });
+
+  const relayStat = () => { const s = pool.summary(); const e = $('#hfRelays', el); if (e) e.textContent = `${s.open}/${s.total}`; };
+  relayStat();
+  const offStatus = pool.status.on(relayStat);
+
+  const peek = $('#peek', el);
+  const evs = [];
+  const sub = pool.subscribe([{ kinds: [KIND.CHANNEL_MSG], '#e': [roomId('lobby')], limit: 5 }], {
+    onevent: (ev) => {
+      remember(ev.pubkey, ev.created_at);
+      evs.push(ev);
+      evs.sort((a, b) => a.created_at - b.created_at);
+      if (evs.length > 5) evs.shift();
+      peek.innerHTML = evs.map((e, i) => msgRow(e, evs[i - 1])).join('');
+    },
+    oneose: () => { if (!evs.length) peek.innerHTML = '<p class="empty">The lobby is quiet. Say hi!</p>'; },
+  });
+
+  const ghBody = $('#ghBody', el);
+  getRepo().then(async (r) => {
+    let commits = [];
+    try { commits = await getCommits(); } catch { /* optional */ }
+    ghBody.innerHTML = `
+      <p class="repo-name"><a target="_blank" rel="noopener" href="${esc(r.html_url)}">${esc(r.full_name)}</a></p>
+      <div class="repo-stats"><span><b>${r.stargazers_count}</b> stars</span><span><b>${r.forks_count}</b> forks</span><span><b>${r.open_issues_count}</b> issues</span></div>
+      ${commits.length ? `<ul class="commits">${commits.slice(0, 3).map((c) => `<li><a target="_blank" rel="noopener" href="${esc(c.html_url)}">${esc((c.commit?.message || '').split('\n')[0].slice(0, 64))}</a><small>${timeAgo(Math.floor(new Date(c.commit?.author?.date).getTime() / 1000))}</small></li>`).join('')}</ul>` : ''}
+      <div class="row-btns"><a class="btn sm" target="_blank" rel="noopener" href="${esc(r.html_url)}">Star</a><a class="btn sm" target="_blank" rel="noopener" href="${esc(r.html_url)}/issues/new">Report a bug</a></div>`;
+  }).catch((ex) => {
+    ghBody.innerHTML = `<p class="muted">${esc(GITHUB_REPO)}: ${esc(ex.message)}</p>
+      <div class="row-btns"><a class="btn sm" target="_blank" rel="noopener" href="${esc(repoUrl)}">Open on GitHub</a></div>`;
+  });
+
+  return () => { sub.close(); offStatus(); };
+}
+
+return { render };
+})();
+
+// ── app.js ──
+const { $, $$, esc } = __m_util;
+const { pool } = __m_nostr;
+const { session, authChanged, restore, signOut, METHOD_LABEL } = __m_auth;
+const { avatar, nameTag } = __m_profiles;
+const { openProfile } = __m_people;
+const { repoUrl, getRepo } = __m_github;
+const home = __m_pages_home;
+const chat = __m_pages_chat;
+const dms = __m_pages_dms;
+const chess = __m_pages_chess;
+const account = __m_pages_account;
+const games = __m_pages_games;
+const { loadRegistry } = __m_registry;
+const signin = __m_pages_signin;
+
+window.__bgReady = true;
+
+const routes = [
+  [/^$/, (el) => home.render(el)],
+  [/^games$/, (el) => games.render(el)],
+  [/^play\/(.+)$/, (el, m) => games.renderPlay(el, m[1])],
+  [/^chess(?:\/([A-Za-z0-9]{3,8}))?$/, (el, m) => chess.render(el, m[1])],
+  [/^chat(?:\/([a-z]+))?$/, (el, m) => chat.render(el, m[1])],
+  [/^dms(?:\/(\w+))?$/, (el, m) => dms.render(el, m[1])],
+  [/^account$/, (el) => account.render(el)],
+  [/^signin$/, (el) => signin.render(el)],
+];
+
+let cleanup = null;
+function route() {
+  try { cleanup?.(); } catch (e) { console.error(e); }
+  cleanup = null;
+  $$('.modal-wrap').forEach((m) => m.remove());
+  const path = decodeURIComponent(location.hash.replace(/^#\/?/, '').split('?')[0]);
+  const view = $('#view');
+  view.innerHTML = '';
+  const hit = routes.find(([re]) => re.test(path));
+  if (hit) {
+    try {
+      const r = hit[1](view, path.match(hit[0]));
+      cleanup = typeof r === 'function' ? r : null;
+    } catch (e) {
+      console.error(e);
+      view.innerHTML = `<section class="band center"><div class="panel narrow"><h1>Something broke</h1><p>${esc(e.message)}</p><a class="btn primary" href="#/">Go home</a></div></section>`;
+    }
+  } else {
+    view.innerHTML = `<section class="band center"><div class="panel narrow"><h1>Page not found</h1><p>Nothing lives at <code>${esc(path)}</code>.</p><a class="btn primary" href="#/">Go home</a></div></section>`;
+  }
+  const sec = path.split('/')[0] === 'play' ? 'games' : path.split('/')[0];
+  $$('#nav a').forEach((a) => a.classList.toggle('on', a.dataset.sec === sec));
+  $('#nav').classList.remove('open');
+  window.scrollTo(0, 0);
+}
+
+function drawAuth() {
+  const box = $('#authBox');
+  if (session.pubkey) {
+    box.innerHTML = `
+      <button class="me-btn" id="meBtn" aria-haspopup="menu" aria-expanded="false">${avatar(session.pubkey, 32)}<span class="me-name">${nameTag(session.pubkey)}</span></button>
+      <div class="menu" id="meMenu" role="menu" hidden>
+        <p class="menu-h">${esc(METHOD_LABEL[session.method] || '')}${session.username ? ` · @${esc(session.username)}` : ''}</p>
+        <a href="#/account" role="menuitem">Account &amp; links</a>
+        <button data-profile="${session.pubkey}" role="menuitem">View my profile</button>
+        <a href="#/dms" role="menuitem">Messages</a>
+        <button id="signOutBtn" role="menuitem">Sign out</button>
+      </div>`;
+  } else {
+    box.innerHTML = '<a class="btn primary sm" href="#/signin" data-return>Sign in</a>';
+  }
+}
+
+function drawBadge() {
+  const n = session.pubkey ? dms.unreadCount() : 0;
+  const b = $('#dmBadge');
+  b.textContent = n > 9 ? '9+' : n;
+  b.hidden = !n;
+  document.title = (n ? `(${n}) ` : '') + 'BradGPT Games';
+}
+
+function drawRelays(s = pool.summary()) {
+  const el = $('#relays');
+  el.className = 'relays ' + (s.open ? 'ok' : 'down');
+  el.title = s.list.map((r) => `${r.url} — ${r.status}`).join('\n');
+  el.querySelector('span').textContent = `${s.open}/${s.total}`;
+}
+
+document.addEventListener('click', (e) => {
+  const prof = e.target.closest('[data-profile]');
+  if (prof) { e.preventDefault(); $('#meMenu')?.setAttribute('hidden', ''); openProfile(prof.dataset.profile); return; }
+  const ret = e.target.closest('[data-return]');
+  if (ret) { try { sessionStorage.setItem('bg.return', location.hash || '#/'); } catch { /* ignore */ } }
+  const me = e.target.closest('#meBtn');
+  const menu = $('#meMenu');
+  if (me && menu) { menu.hidden = !menu.hidden; me.setAttribute('aria-expanded', !menu.hidden); return; }
+  if (e.target.closest('#signOutBtn')) { signOut(); location.hash = '#/'; }
+  if (menu && !e.target.closest('#meMenu')) menu.hidden = true;
+  if (e.target.closest('#navToggle')) $('#nav').classList.toggle('open');
+});
+
+authChanged.on(() => {
+  drawAuth();
+  dms.startInbox();
+  chess.startChessWatcher();
+  drawBadge();
+  route();
+});
+dms.inboxChanged.on(drawBadge);
+pool.status.on(drawRelays);
+
+$('#ghLink').href = repoUrl;
+getRepo().then((r) => { $('#ghStars').textContent = `★ ${r.stargazers_count}`; }).catch(() => {});
+
+loadRegistry();
+drawAuth();
+drawRelays();
+drawBadge();
+await chat.initRooms();
+route();
+window.addEventListener('hashchange', route);
+window.addEventListener('scroll', () => document.body.classList.toggle('scrolled', window.scrollY > 8), { passive: true });
+restore();
+
+</script>
+</body>
+</html>
