@@ -1,193 +1,112 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Flappy Bird</title>
+<title>Puffin Hop</title>
 <style>
-  html, body { margin: 0; height: 100%; overflow: hidden; background: #70c5ce; font-family: system-ui, sans-serif; user-select: none; }
-  canvas { display: block; width: 100%; height: 100%; touch-action: none; }
-  #over { position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; background: rgba(0,0,0,.35); color: #fff; }
-  #over h1 { font-size: 46px; margin: 0 0 10px; text-shadow: 0 3px 0 #000; }
-  #over p { font-size: 20px; margin: 4px 0 18px; text-shadow: 0 2px 0 #000; }
-  button { font-size: 20px; padding: 12px 28px; border: 0; border-radius: 10px; background: #ffd166; color: #222; cursor: pointer; font-weight: 700; }
+  body{margin:0;height:100vh;display:flex;align-items:center;justify-content:center;background:#132b45;touch-action:none;user-select:none;font:600 15px system-ui}
+  canvas{height:min(96vh,144vw);aspect-ratio:2/3;border-radius:14px;cursor:pointer}
+  a{position:fixed;top:10px;left:12px;color:#bfe3ff;text-decoration:none}
 </style>
 </head>
 <body>
-<canvas id="c"></canvas>
-<div id="over">
-  <h1>Game Over</h1>
-  <p id="final"></p>
-  <button id="again">Play again</button>
-</div>
+<a href="index.html">&#8592; Games</a>
+<canvas id="c" width="400" height="600"></canvas>
 <script>
-const cv = document.getElementById('c');
-const ctx = cv.getContext('2d');
-const overEl = document.getElementById('over');
-const finalEl = document.getElementById('final');
+const c = document.getElementById('c'), x = c.getContext('2d');
+const W = 400, H = 600, SEA = 540, BX = 110, R = 15;
+let bird, posts, score, state, best = +localStorage.getItem('puffin.best') || 0, t = 0, overAt = 0;
 
-let W, H;
-function resize() {
-  const dpr = Math.min(devicePixelRatio || 1, 2);
-  W = innerWidth; H = innerHeight;
-  cv.width = W * dpr; cv.height = H * dpr;
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-}
-addEventListener('resize', resize);
-resize();
-
-const GRAVITY = 1400;     // px/s^2
-const FLAP = -420;        // px/s, upward velocity on flap
-const BIRD_X = () => W * 0.28;
-const BIRD_R = 16;
-const PIPE_W = 70;
-const GAP = 165;
-const PIPE_SPEED = 190;   // px/s
-const PIPE_EVERY = 1.6;   // seconds between pipes
-
-let bird, pipes, score, best, dead, spawnT, lastT;
-best = Number(localStorage.getItem('flappyBest') || 0);
-
-function restart() {
-  bird = { y: H / 2, v: 0, rot: 0 };
-  pipes = [];
-  score = 0;
-  spawnT = 0.8;
-  dead = false;
-  overEl.style.display = 'none';
-}
-
+function reset() { bird = {y:280, v:0}; posts = []; score = 0; state = 'ready'; }
 function flap() {
-  if (dead) return;
-  bird.v = FLAP;
+  if (state === 'over') { if (performance.now() - overAt > 500) reset(); return; }
+  state = 'play'; bird.v = -6.4;
 }
-
 function die() {
-  if (dead) return;
-  dead = true;
-  if (score > best) {
-    best = score;
-    localStorage.setItem('flappyBest', String(best));
+  state = 'over'; overAt = performance.now();
+  if (score > best) { best = score; localStorage.setItem('puffin.best', best); }
+}
+function update() {          // fixed 60 Hz step
+  t++;
+  if (state === 'ready') { bird.y = 280 + Math.sin(t / 18) * 8; return; }
+  bird.v = Math.min(bird.v + .34, 9);
+  bird.y += bird.v;
+  if (bird.y + R > SEA) { bird.y = SEA - R; if (state === 'play') die(); return; }
+  if (bird.y < R) { bird.y = R; bird.v = 0; }
+  if (state !== 'play') return;
+  const speed = 2.5 + Math.min(score, 40) * .025, gap = 165 - Math.min(score, 30);
+  if (!posts.length || posts[posts.length - 1].x < W - 215)
+    posts.push({x:W + 10, w:62, top:60 + Math.random() * (SEA - gap - 130), gap, done:false});
+  for (const p of posts) {
+    p.x -= speed;
+    if (!p.done && p.x + p.w < BX) { p.done = true; score++; }
+    const cx = Math.max(p.x, Math.min(BX, p.x + p.w));
+    const hit = (y0, y1) => Math.hypot(BX - cx, bird.y - Math.max(y0, Math.min(bird.y, y1))) < R - 2;
+    if (hit(-50, p.top) || hit(p.top + p.gap, SEA)) die();
   }
-  finalEl.textContent = `Score: ${score}   Best: ${best}`;
-  overEl.style.display = 'flex';
+  posts = posts.filter(p => p.x > -80);
 }
 
-addEventListener('keydown', e => {
-  if (e.code !== 'Space') return;
-  e.preventDefault();
-  if (dead) restart(); else flap();
-});
-addEventListener('pointerdown', e => {
-  if (e.target.closest('button')) return;
-  if (dead) restart(); else flap();
-});
-document.getElementById('again').addEventListener('click', restart);
+function ell(cx, cy, rx, ry, color, rot = 0) { x.fillStyle = color; x.beginPath(); x.ellipse(cx, cy, rx, ry, rot, 0, 7); x.fill(); }
 
-function update(dt) {
-  if (dead) return;
-
-  // bird physics
-  bird.v += GRAVITY * dt;
-  bird.y += bird.v * dt;
-  bird.rot = Math.max(-0.5, Math.min(1.3, bird.v / 500));
-
-  // pipes
-  spawnT -= dt;
-  if (spawnT <= 0) {
-    spawnT = PIPE_EVERY;
-    const gapY = 120 + Math.random() * (H - 240 - GAP);
-    pipes.push({ x: W + PIPE_W, gapY, passed: false });
+function pillar(p, y, h, capAtBottom) {     // striped lighthouse posts
+  x.fillStyle = '#f2ede4'; x.fillRect(p.x, y, p.w, h);
+  x.fillStyle = '#d8574b';
+  for (let s = 0; s < h; s += 56) {
+    const sy = capAtBottom ? y + h - s - 56 : y + s + 28;
+    x.fillRect(p.x, Math.max(sy, y), p.w, Math.max(0, Math.min(sy + 28, y + h) - Math.max(sy, y)));
   }
-  for (const p of pipes) {
-    p.x -= PIPE_SPEED * dt;
-    if (!p.passed && p.x + PIPE_W < BIRD_X()) {
-      p.passed = true;
-      score++;
-    }
-  }
-  while (pipes.length && pipes[0].x + PIPE_W < -10) pipes.shift();
-
-  // collisions: floor/ceiling
-  if (bird.y + BIRD_R > H || bird.y - BIRD_R < 0) return die();
-
-  // collisions: pipes (use a slightly smaller hitbox than the drawing)
-  const bx = BIRD_X();
-  for (const p of pipes) {
-    if (bx + BIRD_R * 0.8 > p.x && bx - BIRD_R * 0.8 < p.x + PIPE_W) {
-      if (bird.y - BIRD_R * 0.8 < p.gapY || bird.y + BIRD_R * 0.8 > p.gapY + GAP) return die();
-    }
-  }
+  x.fillStyle = '#00000022'; x.fillRect(p.x + p.w - 16, y, 16, h);
+  const cap = capAtBottom ? y + h - 18 : y;
+  x.fillStyle = '#35435c'; x.fillRect(p.x - 7, cap, p.w + 14, 18);
+  x.fillStyle = '#ffd766'; x.fillRect(p.x + 10, cap + 4, p.w - 20, 10);
 }
 
-function drawPipe(x, top, bottom) {
-  // body
-  ctx.fillStyle = '#73bf2e';
-  ctx.fillRect(x, 0, PIPE_W, top);
-  ctx.fillRect(x, bottom, PIPE_W, H - bottom);
-  // caps
-  ctx.fillStyle = '#8ad93d';
-  ctx.fillRect(x - 5, top - 26, PIPE_W + 10, 26);
-  ctx.fillRect(x - 5, bottom, PIPE_W + 10, 26);
-  // outline
-  ctx.strokeStyle = '#2d4a12';
-  ctx.lineWidth = 3;
-  ctx.strokeRect(x, -2, PIPE_W, top + 2);
-  ctx.strokeRect(x, bottom, PIPE_W, H - bottom + 2);
+function text(s, y, size) {
+  x.font = `800 ${size}px system-ui`; x.textAlign = 'center';
+  x.lineWidth = size / 6; x.lineJoin = 'round'; x.strokeStyle = '#1d2b45'; x.strokeText(s, W / 2, y);
+  x.fillStyle = '#fff'; x.fillText(s, W / 2, y);
 }
 
 function draw() {
-  // sky gradient
-  const g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, '#4ec0ca');
-  g.addColorStop(1, '#a6e4ea');
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, W, H);
+  const sky = x.createLinearGradient(0, 0, 0, SEA);
+  sky.addColorStop(0, '#6db8ee'); sky.addColorStop(1, '#ffdcc0');
+  x.fillStyle = sky; x.fillRect(0, 0, W, H);
+  for (let i = 0; i < 4; i++) {
+    const cx = ((i * 150 - t * .4) % 600 + 600) % 600 - 80, cy = 70 + i % 3 * 60;
+    ell(cx, cy, 40, 16, '#ffffffbb'); ell(cx + 18, cy - 10, 22, 18, '#ffffffbb');
+  }
+  for (const p of posts) { pillar(p, -20, p.top + 20, true); pillar(p, p.top + p.gap, SEA - p.top - p.gap, false); }
+  x.fillStyle = '#2b7a9e'; x.fillRect(0, SEA, W, H - SEA);
+  for (let i = -1; i < 12; i++) ell(i * 40 - (t * 2.5) % 40, SEA + 2, 22, 7, '#4fa3c4');
 
-  // ground strip
-  ctx.fillStyle = '#ded895';
-  ctx.fillRect(0, H - 14, W, 14);
-  ctx.fillStyle = '#73bf2e';
-  ctx.fillRect(0, H - 22, W, 8);
+  x.save(); x.translate(BX, bird.y); x.rotate(Math.max(-.45, Math.min(bird.v * .08, 1.2)));
+  ell(0, 0, 19, 16, '#232b3d');                       // body
+  ell(4, 4, 13, 11, '#fff');                          // belly
+  ell(8, -6, 9, 8, '#fff');                           // face
+  ell(10, -7, 2.8, 2.8, '#111');
+  x.fillStyle = '#ff8a2a'; x.beginPath(); x.moveTo(13, -8); x.quadraticCurveTo(32, -4, 27, 3); x.lineTo(13, 4); x.fill();
+  x.fillStyle = '#ffd23f'; x.fillRect(15, -6, 3, 9);
+  ell(-7, 1 + (bird.v < 0 ? -5 : 3), 11, 6, '#3a455e', bird.v < 0 ? .6 : -.4);   // wing
+  x.restore();
 
-  for (const p of pipes) drawPipe(p.x, p.gapY, p.gapY + GAP);
-
-  // bird
-  ctx.save();
-  ctx.translate(BIRD_X(), bird.y);
-  ctx.rotate(bird.rot);
-  ctx.fillStyle = '#ffd23f';
-  ctx.beginPath(); ctx.ellipse(0, 0, BIRD_R, BIRD_R * 0.8, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = '#3a2a00'; ctx.lineWidth = 2; ctx.stroke();
-  ctx.fillStyle = '#fff';
-  ctx.beginPath(); ctx.arc(6, -5, 5, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#111';
-  ctx.beginPath(); ctx.arc(7.5, -5, 2.2, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#ff7a33';
-  ctx.beginPath(); ctx.moveTo(BIRD_R * 0.7, 0); ctx.lineTo(BIRD_R + 7, 3); ctx.lineTo(BIRD_R * 0.7, 6); ctx.closePath(); ctx.fill();
-  ctx.restore();
-
-  // score
-  ctx.fillStyle = '#fff';
-  ctx.strokeStyle = '#000';
-  ctx.lineWidth = 6;
-  ctx.font = 'bold 56px system-ui, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.strokeText(score, W / 2, 80);
-  ctx.fillText(score, W / 2, 80);
+  if (state === 'ready') { text('Puffin Hop', 150, 48); text('Space / click / tap to flap', 390, 20); }
+  else if (state === 'play') text(score, 90, 56);
+  else {
+    text('Splash!', 190, 48); text('Score ' + score, 250, 30); text('Best ' + best, 290, 24); text('Flap to retry', 390, 20);
+  }
 }
 
-let last = performance.now();
+let last = performance.now(), acc = 0;
 function frame(now) {
-  const dt = Math.min((now - last) / 1000, 0.033);
-  last = now;
-  update(dt);
-  draw();
-  requestAnimationFrame(frame);
+  acc += Math.min(now - last, 100); last = now;
+  while (acc >= 1000 / 60) { update(); acc -= 1000 / 60; }
+  draw(); requestAnimationFrame(frame);
 }
-
-restart();
-requestAnimationFrame(frame);
+addEventListener('keydown', e => { if ([' ', 'ArrowUp', 'w'].includes(e.key)) { e.preventDefault(); if (!e.repeat) flap(); } });
+c.addEventListener('pointerdown', e => { e.preventDefault(); flap(); });
+reset(); requestAnimationFrame(frame);
 </script>
 </body>
 </html>
