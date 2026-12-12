@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 200" width="760" height="200" role="img" aria-label="Bradstagram">
+  <rect width="760" height="200" fill="#ffffff"/>
+  <g transform="translate(10 20) scale(0.3125)">
+    <rect width="512" height="512" rx="116" fill="#e11d48"/>
+    <g transform="translate(-1 -16)"><path fill="#ffffff" fill-rule="evenodd" d="M190 84 H268 A84 84 0 0 1 268 252 H286 A79.0 79.0 0 0 1 286 410 H268 C254 432 216 454 168 464 C184 444 188 426 188 410 H190 A40 40 0 0 1 150 370 V124 A40 40 0 0 1 190 84 Z M226 146 H252.5 A37.5 37.5 0 0 1 252.5 221.0 H226 A14 14 0 0 1 212 207.0 V160 A14 14 0 0 1 226 146 Z M226 283.0 H270.5 A32.5 32.5 0 0 1 270.5 348 H226 A14 14 0 0 1 212 334 V297.0 A14 14 0 0 1 226 283.0 Z"/></g>
+  </g>
+  <text x="190" y="127" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="82" font-weight="850" letter-spacing="-3" fill="#e11d48">Bradstagram</text>
+</svg>
