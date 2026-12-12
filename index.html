@@ -7,6 +7,11 @@
 <meta name="description" content="BradGPT Games: games from GitHub, online chess over Nostr, public chat rooms, encrypted DMs and GitHub-registered accounts.">
 <meta name="theme-color" content="#e8f0ff">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%232f6bff'/%3E%3Ctext x='32' y='46' font-size='38' text-anchor='middle' fill='%23ffffff' font-family='serif'%3E%E2%99%9E%3C/text%3E%3C/svg%3E">
+<!-- Open the connections to GitHub early: the game list, thumbnails and game downloads come from these. -->
+<link rel="preconnect" href="https://api.github.com" crossorigin>
+<link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin>
+<link rel="preconnect" href="https://raw.githubusercontent.com">
+<link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
 <!-- Fonts from jsDelivr (same CDN as BradOS). Loaded without blocking: if it's blocked, the page still shows right away in system fonts. -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/geist@5/index.css" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/geist-mono@5/index.css" media="print" onload="this.media='all'">
@@ -195,6 +200,8 @@ label > input, label > textarea, label > .row { margin-top: 7px; }
   .logo-text { display: none; }
   #nav .nav-long { display: none; }
   #nav .nav-short { display: inline; }
+  #nav .nav-long.nav-m { display: inline; } /* "Messages" still fits here */
+  #nav .nav-short.nav-m { display: none; }
 }
 .badge { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 11px; font-weight: 700; display: inline-grid; place-items: center; }
 .badge[hidden] { display: none; }
@@ -288,6 +295,10 @@ main { flex: 1; width: 100%; }
 .stage-msg { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; color: #fff; gap: 12px; padding: 24px; }
 .stage-msg > span.spinner { border-color: rgba(255,255,255,.25); border-top-color: #fff; margin-right: 10px; }
 .stage-msg h2 { color: #fff; }
+.load-box { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 10px 12px; width: min(420px, 80vw); text-align: left; font-variant-numeric: tabular-nums; }
+.load-box .spinner { border-color: rgba(255,255,255,.25); border-top-color: #fff; }
+.load-bar { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: rgba(255,255,255,.15); overflow: hidden; }
+.load-bar i { display: block; height: 100%; width: 0; border-radius: 3px; background: linear-gradient(90deg, #6ea0ff, #b6ccff); transition: width .25s linear; }
 .stage-msg .muted { color: rgba(255,255,255,.65); }
 
 /* ── People ─────────────────────────────────────────────────────────────── */
@@ -462,6 +473,78 @@ form details summary { cursor: pointer; margin-bottom: 8px; }
 .search svg { position: absolute; left: 14px; top: 50%; width: 18px; height: 18px; transform: translateY(-50%); color: var(--ink-2); pointer-events: none; }
 .also-h { margin: 32px 0 14px; font-size: 18px; }
 
+/* Music */
+.music-tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+.music-tools .search { margin-top: 0; flex: 1 1 260px; }
+.music-tools .btn svg { width: 18px; height: 18px; }
+.song-panel { padding: 8px; margin-top: 18px; }
+.songs { list-style: none; margin: 0; padding: 0; }
+.songs li + li { border-top: 1px solid var(--line); }
+.song { width: 100%; display: grid; grid-template-columns: 36px 44px 1fr auto; align-items: center; gap: 12px; padding: 8px 12px; border: 0; background: none; border-radius: 14px; cursor: pointer; text-align: left; font: inherit; color: inherit; }
+.song:hover { background: rgba(255,255,255,.6); }
+.song.on { background: rgba(37,99,255,.08); }
+.song.on .st b { color: var(--accent); }
+.sn { display: grid; place-items: center; color: var(--ink-2); font-size: 14px; font-variant-numeric: tabular-nums; }
+.sn .pl { display: none; }
+.sn .pl svg { width: 18px; height: 18px; }
+.song:hover .sn .num { display: none; }
+.song:hover .sn .pl { display: block; }
+.sc { width: 44px; height: 44px; border-radius: 10px; overflow: hidden; display: grid; place-items: center; background: linear-gradient(150deg, #dfe8ff, #c7d6ff); color: var(--accent); }
+.sc img { width: 100%; height: 100%; object-fit: cover; }
+.sc svg { width: 22px; height: 22px; }
+.st { display: flex; flex-direction: column; min-width: 0; }
+.st b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st small { color: var(--ink-2); font-size: 13px; }
+.song .sm { font-size: 13px; white-space: nowrap; }
+.eq { display: flex; align-items: flex-end; gap: 2px; height: 16px; }
+.eq i { width: 3px; background: var(--accent); border-radius: 2px; animation: eq 0.9s ease-in-out infinite; }
+.eq i:nth-child(2) { animation-delay: -.3s; }
+.eq i:nth-child(3) { animation-delay: -.6s; }
+@keyframes eq { 0%, 100% { height: 4px; } 50% { height: 16px; } }
+
+.music-bar { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 55; width: min(calc(100vw - 24px), 1000px);
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr); align-items: center; gap: 16px; padding: 8px 14px 8px 8px; border-radius: 22px;
+  background: rgba(255,255,255,.72); -webkit-backdrop-filter: blur(28px) saturate(170%); backdrop-filter: blur(28px) saturate(170%);
+  box-shadow: inset 0 1px 1px #fff, 0 0 0 1px rgba(255,255,255,.8), 0 18px 40px -14px rgba(25,55,140,.5); }
+body.has-music { padding-bottom: 96px; }
+.mb-song { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.mb-cover { flex: none; width: 48px; height: 48px; border-radius: 12px; overflow: hidden; display: grid; place-items: center; background: linear-gradient(150deg, #dfe8ff, #c7d6ff); color: var(--accent); }
+.mb-cover img { width: 100%; height: 100%; object-fit: cover; }
+.mb-cover svg { width: 24px; height: 24px; }
+.mb-text { display: flex; flex-direction: column; min-width: 0; }
+.mb-text b, .mb-text small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mb-text b { font-size: 15px; }
+.mb-text small { font-size: 13px; color: var(--ink-2); }
+.mb-text small.err { color: #d12c4a; white-space: normal; }
+.mb-mid { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; }
+.mb-btns { display: flex; align-items: center; gap: 6px; }
+.mb-ic { position: relative; width: 34px; height: 34px; display: grid; place-items: center; border: 0; background: none; color: var(--ink-2); border-radius: 50%; cursor: pointer; }
+.mb-ic:hover { color: var(--ink); background: rgba(10,22,51,.06); }
+.mb-ic svg { width: 20px; height: 20px; }
+.mb-ic.on { color: var(--accent); }
+.mb-repeat i { display: none; position: absolute; right: 3px; bottom: 4px; font: 700 9px var(--font); font-style: normal; }
+.mb-repeat.one i { display: block; }
+.mb-play { width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 50%; cursor: pointer; color: #fff; background: linear-gradient(160deg, #4b82ff, #2563ff); box-shadow: 0 6px 16px -6px rgba(37,99,255,.7); }
+.mb-play svg { width: 20px; height: 20px; }
+.mb-seek { display: flex; align-items: center; gap: 8px; width: 100%; font-size: 12px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.mb-seek input, .mb-vol input { flex: 1; min-height: 0; height: 4px; padding: 0; accent-color: var(--accent); border: 0; box-shadow: none; background: none; }
+.mb-right { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+.mb-vol { display: flex; align-items: center; gap: 6px; width: 140px; color: var(--ink-2); }
+.mb-vol svg { width: 18px; height: 18px; flex: none; }
+@media (max-width: 760px) {
+  .music-bar { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 74px); grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px; padding: 8px 10px 6px 8px; border-radius: 20px; }
+  .mb-mid { display: contents; }
+  .mb-btns { grid-column: 2; grid-row: 1; gap: 0; }
+  .mb-btns .mb-shuffle, .mb-btns .mb-repeat { display: none; }
+  .mb-seek { grid-column: 1 / -1; grid-row: 2; }
+  .mb-right { display: none; }
+  .mb-cover { width: 40px; height: 40px; }
+  body.has-music { padding-bottom: 190px; }
+  .song { grid-template-columns: 28px 40px 1fr; gap: 10px; padding: 8px; }
+  .song .sm { display: none; }
+  .sc { width: 40px; height: 40px; }
+}
+
 /* Leaderboards */
 .lb-tabs { display: inline-flex; flex-wrap: wrap; margin-top: 6px; }
 .lb-tabs a { display: flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 16px; border-radius: 999px; font-size: 15px; color: var(--ink-2); transition: background .25s var(--ease), color .2s; }
@@ -618,10 +701,11 @@ body:has(.chat-layout, .dm-layout) .foot { display: none; }
     <nav id="nav" aria-label="Main">
       <a href="#/games" data-sec="games"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="11" rx="5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 10.5v4M6 12.5h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="15.5" cy="11.5" r="1.1" fill="currentColor"/><circle cx="17.5" cy="13.8" r="1.1" fill="currentColor"/></svg><span>Games</span></a>
       <a href="#/bradgpt" data-sec="bradgpt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l1.9 4.6 4.6 1.9-4.6 1.9L12 16.5l-1.9-4.6L5.5 10l4.6-1.9z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M18 15.5l.8 1.9 1.9.8-1.9.8-.8 1.9-.8-1.9-1.9-.8 1.9-.8z" fill="currentColor"/></svg><span>BradGPT</span></a>
+      <a href="#/music" data-sec="music"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="16.5" cy="16" r="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg><span>Music</span></a>
       <a href="#/chess" data-sec="chess"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 20h9M9.5 17h6l-.8-5.5 2.3-2.2-1.3-4.3h-2.2L12 3.5 9.8 6.5C8 7.5 7 9.3 7 11l2.8-.5L9.5 17z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg><span>Chess</span></a>
       <a href="#/leaderboards" data-sec="leaderboards"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5v1.5A3 3 0 0 0 8 10.5M16 6h3v1.5a3 3 0 0 1-3 3M12 13v4m-3.5 3h7l-.8-3h-5.4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg><span class="nav-long">Leaderboards</span><span class="nav-short">Leaders</span></a>
       <a href="#/chat" data-sec="chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4A1.5 1.5 0 0 1 4 14.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span>Chat</span></a>
-      <a href="#/dms" data-sec="dms"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m4.5 7 7.5 6 7.5-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span>Messages</span><span class="badge" id="dmBadge" hidden>0</span></a>
+      <a href="#/dms" data-sec="dms"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m4.5 7 7.5 6 7.5-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span class="nav-long nav-m">Messages</span><span class="nav-short nav-m">DMs</span><span class="badge" id="dmBadge" hidden>0</span></a>
     </nav>
     <div class="right">
       <span class="relays" id="relays" title="Nostr relays"><i></i><span>0/0</span></span>
@@ -775,6 +859,7 @@ const GITHUB_BRANCH = 'main';
 const GAMES_DIR = 'Games';            // Games/<Name>.html  → game called <Name>
 const THUMBS_DIR = 'GameThumbnails';  // GameThumbnails/<Name>.png|jpg|webp|gif|svg
 const BRADGPT_DIR = 'BradGPT';        // BradGPT/<Name>.html → the BradGPT tab
+const MUSIC_DIR = 'Music';            // Music/<Song>.mp3 or .wav (subfolders become albums) → the Music tab
 const STATS_DIR = 'Stats';            // Stats/<pubkey hex>.json → a player's leaderboard scores (written with SITE_TOKEN)
 const PFPS_DIR = 'Pfps';              // Pfps/<pubkey hex>.jpg → a player's profile picture (uploaded with SITE_TOKEN)
 const USERS_FILE = 'Users/users.json';
@@ -817,7 +902,7 @@ const ROOMS = [
   { id: 'lobby', name: 'Main chat', blurb: 'The chat room for everyone on BradGPT Games' },
 ];
 
-return { SITE_NAME, GITHUB_REPO, GITHUB_BRANCH, GAMES_DIR, THUMBS_DIR, BRADGPT_DIR, STATS_DIR, PFPS_DIR, USERS_FILE, SITE_TOKEN, SITE_URL, siteLink, DEFAULT_RELAYS, APP_TAG, KIND, ROOMS };
+return { SITE_NAME, GITHUB_REPO, GITHUB_BRANCH, GAMES_DIR, THUMBS_DIR, BRADGPT_DIR, MUSIC_DIR, STATS_DIR, PFPS_DIR, USERS_FILE, SITE_TOKEN, SITE_URL, siteLink, DEFAULT_RELAYS, APP_TAG, KIND, ROOMS };
 })();
 
 // ── util.js ──
@@ -1351,7 +1436,7 @@ return { profileUpdated, shortKey, getProfile, ingest, displayName, setRepoPfps,
 const __m_github = (() => {
 // GitHub: repo info, games + thumbnails from the repo, the Users/users.json registry,
 // and gist-based identity proofs (older NIP-39 style links).
-const { GITHUB_REPO, GITHUB_BRANCH, GAMES_DIR, THUMBS_DIR, USERS_FILE, PFPS_DIR, STATS_DIR } = __m_config;
+const { GITHUB_REPO, GITHUB_BRANCH, GAMES_DIR, THUMBS_DIR, USERS_FILE, PFPS_DIR, STATS_DIR, MUSIC_DIR } = __m_config;
 
 const API = 'https://api.github.com';
 
@@ -1400,7 +1485,7 @@ const getUser = (login) => gh(`/users/${encodeURIComponent(login)}`);
 
 // Latest commit on the branch; everything else is pinned to it so caches never go stale.
 async function getHead(force = false) {
-  const c = await gh(`/repos/${GITHUB_REPO}/commits/${GITHUB_BRANCH}`, force ? 0 : 120);
+  const c = await gh(`/repos/${GITHUB_REPO}/commits/${GITHUB_BRANCH}`, force ? 0 : 60);
   return { sha: c.sha, tree: c.commit.tree.sha };
 }
 
@@ -1464,63 +1549,67 @@ globalThis.__bgThumb = async (img) => {
 };
 
 // ─── Big files ───
-// Large games (some are 25 MB+) often fail as one download on school networks: the connection
-// drops or a filter cuts it off, and jsDelivr refuses files over 20 MB. So big files come down in
-// 4 MB pieces, a few at once, each retried from raw.githubusercontent.com or the API until it
-// arrives whole, and the finished game is kept in the browser (IndexedDB) so it downloads once.
-const CHUNK = 4 * 1024 * 1024, PARALLEL = 3, STALL_MS = 25000;
+// How a game downloads, fastest first:
+// 1. Kept in this browser (IndexedDB, on disk): opens at once, nothing downloaded.
+// 2. The whole file in one request. GitHub sends it gzip-compressed: Slope is 26 MB but only 11.5 MB
+//    over the network, so this is often twice as fast as anything else on a slow school connection.
+// 3. If that request is blocked, drops or stalls, whatever already arrived is kept and only the rest
+//    comes down in 4 MB pieces, several at once, each retried from raw.githubusercontent.com or the API.
+//    (Pieces always come uncompressed, which is why they're the backup and not the first choice.)
+// The finished file is checked against GitHub's own fingerprint (its git blob sha), then kept.
+const CHUNK = 4 * 1024 * 1024, PARALLEL = 4, STALL_MS = 20000;
 
-// One request, aborted if no bytes arrive for STALL_MS; returns the bytes or throws.
-async function fetchBytes(url, opts = {}, onBytes) {
+// Stream one request into target[at…], at most max bytes, aborting if nothing arrives for STALL_MS.
+// Returns how many bytes arrived; a failure carries .got (the bytes that did arrive, still in target).
+async function fetchInto(url, opts, target, at, max, onBytes) {
   const ctl = new AbortController();
-  let timer;
+  let timer, n = 0;
   const poke = () => { clearTimeout(timer); timer = setTimeout(() => ctl.abort(), STALL_MS); };
   poke();
   try {
     const r = await fetch(url, { ...opts, signal: ctl.signal });
     if (!r.ok) throw Object.assign(new Error(`error ${r.status}`), { status: r.status });
-    if (!r.body) { const b = new Uint8Array(await r.arrayBuffer()); onBytes?.(b.length); return b; }
-    const reader = r.body.getReader(), parts = [];
-    let n = 0;
+    const reader = r.body.getReader();
     for (;;) {
       poke();
       const { done, value } = await reader.read();
       if (done) break;
-      parts.push(value); n += value.length; onBytes?.(value.length);
+      if (n + value.length > max) { ctl.abort(); throw new Error('more data than expected'); }
+      target.set(value, at + n);
+      n += value.length;
+      onBytes?.(value.length);
     }
-    const out = new Uint8Array(n);
-    let o = 0; for (const p of parts) { out.set(p, o); o += p.length; }
-    return out;
+    return n;
   } catch (e) {
-    throw e.name === 'AbortError' ? new Error('the download stalled') : e;
+    throw Object.assign(e.name === 'AbortError' ? new Error('the download stalled') : e, { got: n });
   } finally { clearTimeout(timer); }
 }
 
-const sources = (path, ref) => [
-  { name: 'raw', url: rawUrl(ref, path), opts: {} },
-  { name: 'api', url: `${API}/repos/${GITHUB_REPO}/contents/${enc(path)}?ref=${encodeURIComponent(ref)}`, opts: { headers: { ...headers(), Accept: 'application/vnd.github.raw+json' } } },
+// One request, whole body (for files whose size isn't known).
+async function fetchBytes(url, opts, onBytes) {
+  const r = await fetch(url, opts);
+  if (!r.ok) throw Object.assign(new Error(`error ${r.status}`), { status: r.status });
+  const b = new Uint8Array(await r.arrayBuffer());
+  onBytes?.(b.length);
+  return b;
+}
+
+const sources = (path, ref, repo = GITHUB_REPO) => [
+  { name: 'raw', url: `https://raw.githubusercontent.com/${repo}/${enc(ref)}/${enc(path)}`, opts: {} },
+  { name: 'api', url: `${API}/repos/${repo}/contents/${enc(path)}?ref=${encodeURIComponent(ref)}`, opts: { headers: { ...headers(), Accept: 'application/vnd.github.raw+json' } } },
 ];
 let preferred = 0; // whichever source last worked goes first
+const notFound = (path) => Object.assign(new Error(`Couldn't find ${path} on GitHub`), { status: 404 });
 
-async function fromAnySource(path, ref, range, onBytes, total) {
-  const list = sources(path, ref);
+// Whole file of unknown size from whichever source works.
+async function fromAnySource(path, ref, repo, onBytes) {
+  const list = sources(path, ref, repo);
   let last;
   for (let round = 0; round < 3; round++) {
     for (let k = 0; k < list.length; k++) {
-      const i = (preferred + k) % list.length, s = list[i];
-      let got = 0;
-      try {
-        const opts = range ? { ...s.opts, headers: { ...(s.opts.headers || {}), Range: `bytes=${range[0]}-${range[1]}` } } : s.opts;
-        const b = await fetchBytes(s.url, opts, (n) => { got += n; onBytes?.(n); });
-        // Some proxies ignore Range and send the whole file: then that's the whole download.
-        if (range && total && b.length === total && b.length !== range[1] - range[0] + 1) { preferred = i; throw Object.assign(new Error('whole file'), { whole: b }); }
-        if (range && b.length !== range[1] - range[0] + 1) throw new Error('a piece came back the wrong size');
-        preferred = i;
-        return b;
-      } catch (e) {
-        if (e.whole) throw e;
-        onBytes?.(-got); // don't count a failed piece towards progress
-        if (e.status === 404) throw Object.assign(new Error(`Couldn't find ${path} in the repo`), { status: 404 });
+      const i = (preferred + k) % list.length;
+      try { const b = await fetchBytes(list[i].url, list[i].opts, onBytes); preferred = i; return b; } catch (e) {
+        if (e.status === 404) throw notFound(path);
         last = e;
       }
     }
@@ -1529,77 +1618,129 @@ async function fromAnySource(path, ref, range, onBytes, total) {
   throw new Error(`Couldn't download ${path} from GitHub (${last?.message || 'blocked'}).`);
 }
 
-// IndexedDB cache of downloaded games, keyed by the file's git blob sha (changes when the file does).
-const MAX_CACHE = 200 * 1024 * 1024;
+// Bytes a…b of a file into buf[off + a…], from whichever source works, retried.
+async function rangeInto(path, ref, repo, buf, off, [a, b], onBytes) {
+  const list = sources(path, ref, repo), len = b - a + 1;
+  let last;
+  for (let round = 0; round < 3; round++) {
+    for (let k = 0; k < list.length; k++) {
+      const i = (preferred + k) % list.length, s = list[i];
+      let got = 0;
+      try {
+        const opts = { ...s.opts, headers: { ...(s.opts.headers || {}), Range: `bytes=${a}-${b}` } };
+        const n = await fetchInto(s.url, opts, buf, off + a, len, (x) => { got += x; onBytes(x); });
+        if (n !== len) throw new Error('a piece came back the wrong size');
+        preferred = i;
+        return;
+      } catch (e) {
+        onBytes(-got); // a failed piece doesn't count towards progress
+        if (e.status === 404) throw notFound(path);
+        last = e;
+      }
+    }
+    await new Promise((res) => setTimeout(res, 800 * (round + 1)));
+  }
+  throw new Error(`Couldn't download ${path} from GitHub (${last?.message || 'blocked'}).`);
+}
+
+// IndexedDB cache of downloaded files, keyed by the file's git blob sha (it changes when the file does).
+// Files are kept as Blobs, which the browser stores on disk: opening a cached 50 MB game doesn't read
+// it into memory first. "meta" holds sizes and last-used times so old files can be cleared cheaply.
+const MAX_CACHE = 300 * 1024 * 1024;
+let dbp = null;
 function idb() {
-  return new Promise((res, rej) => {
-    const q = indexedDB.open('bradgpt-games', 1);
-    q.onupgradeneeded = () => q.result.createObjectStore('files');
+  dbp ||= new Promise((res, rej) => {
+    const q = indexedDB.open('bradgpt-games', 2);
+    q.onupgradeneeded = () => {
+      const db = q.result;
+      if (db.objectStoreNames.contains('files')) db.deleteObjectStore('files'); // old format (whole ArrayBuffers)
+      if (!db.objectStoreNames.contains('blobs')) db.createObjectStore('blobs');
+      if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta');
+    };
     q.onsuccess = () => res(q.result);
     q.onerror = () => rej(q.error);
+    q.onblocked = () => rej(new Error('cache busy'));
   });
+  dbp.catch(() => { dbp = null; });
+  return dbp;
 }
+const done = (tx) => new Promise((res) => { tx.oncomplete = tx.onerror = tx.onabort = res; });
 async function cacheGet(key) {
   try {
     const db = await idb();
-    return await new Promise((res) => { const g = db.transaction('files').objectStore('files').get(key); g.onsuccess = () => res(g.result || null); g.onerror = () => res(null); });
+    const blob = await new Promise((res) => { const g = db.transaction('blobs').objectStore('blobs').get(key); g.onsuccess = () => res(g.result || null); g.onerror = () => res(null); });
+    if (blob) { const tx = db.transaction('meta', 'readwrite'); tx.objectStore('meta').put({ t: Date.now(), n: blob.size }, key); } // mark as recently used
+    return blob;
   } catch { return null; }
 }
-async function cachePut(key, bytes) {
+async function cachePut(key, blob) {
   try {
     const db = await idb();
     const all = await new Promise((res) => {
-      const out = [], c = db.transaction('files').objectStore('files').openCursor();
-      c.onsuccess = () => { const cur = c.result; if (!cur) return res(out); out.push({ key: cur.key, t: cur.value.t, n: cur.value.bytes.byteLength }); cur.continue(); };
+      const out = [], c = db.transaction('meta').objectStore('meta').openCursor();
+      c.onsuccess = () => { const cur = c.result; if (!cur) return res(out); out.push({ key: cur.key, ...cur.value }); cur.continue(); };
       c.onerror = () => res(out);
     });
-    let total = bytes.byteLength + all.reduce((s, x) => s + x.n, 0);
-    const tx = db.transaction('files', 'readwrite'), st = tx.objectStore('files');
-    for (const x of all.sort((a, b) => a.t - b.t)) { if (total <= MAX_CACHE) break; st.delete(x.key); total -= x.n; }
-    st.put({ bytes, t: Date.now() }, key);
-    await new Promise((res) => { tx.oncomplete = tx.onerror = tx.onabort = res; });
+    let total = blob.size + all.filter((x) => x.key !== key).reduce((s, x) => s + x.n, 0);
+    const tx = db.transaction(['blobs', 'meta'], 'readwrite');
+    for (const x of all.sort((p, q) => p.t - q.t)) {
+      if (total <= MAX_CACHE) break;
+      if (x.key === key) continue;
+      tx.objectStore('blobs').delete(x.key); tx.objectStore('meta').delete(x.key); total -= x.n;
+    }
+    tx.objectStore('blobs').put(blob, key);
+    tx.objectStore('meta').put({ t: Date.now(), n: blob.size }, key);
+    await done(tx);
   } catch { /* storage full or unavailable: just don't keep it */ }
 }
 
-// Check the bytes against GitHub's own fingerprint for the file (its git blob sha).
-async function sameAsGit(bytes, blob) {
-  if (!globalThis.crypto?.subtle) return true; // can't check here: trust the size check
-  const head = new TextEncoder().encode(`blob ${bytes.length}\0`);
-  const all = new Uint8Array(head.length + bytes.length);
-  all.set(head); all.set(bytes, head.length);
-  const d = new Uint8Array(await crypto.subtle.digest('SHA-1', all));
-  return [...d].map((x) => x.toString(16).padStart(2, '0')).join('') === blob;
-}
+const hex = (buf) => [...new Uint8Array(buf)].map((x) => x.toString(16).padStart(2, '0')).join('');
 
-// Download a repo file of any size; onProgress(loadedBytes, totalBytes).
-async function downloadFile({ path, ref, blob, size }, onProgress) {
+// Download a repo file of any size as a Blob; onProgress(loadedBytes, totalBytes).
+async function downloadFile({ path, ref, blob, size, repo, type = '' }, onProgress) {
   if (blob) {
     const hit = await cacheGet(blob);
-    if (hit && (!size || hit.bytes.byteLength === size)) { onProgress?.(size || hit.bytes.byteLength, size || hit.bytes.byteLength); return new Uint8Array(hit.bytes); }
+    if (hit && (!size || hit.size === size)) { onProgress?.(hit.size, hit.size); return type && hit.type !== type ? new Blob([hit], { type }) : hit; }
   }
   let loaded = 0;
-  const tick = (n) => { loaded += n; onProgress?.(loaded, size || 0); };
-  let bytes;
-  if (!size || size <= CHUNK) {
-    bytes = await fromAnySource(path, ref, null, tick);
-  } else {
-    bytes = new Uint8Array(size);
-    const ranges = [];
-    for (let a = 0; a < size; a += CHUNK) ranges.push([a, Math.min(a + CHUNK, size) - 1]);
-    let next = 0, whole = null;
-    await Promise.all(Array.from({ length: Math.min(PARALLEL, ranges.length) }, async () => {
-      while (next < ranges.length && !whole) {
-        const r = ranges[next++];
-        try { bytes.set(await fromAnySource(path, ref, r, tick, size), r[0]); }
-        catch (e) { if (!e.whole) throw e; whole = e.whole; }
-      }
-    }));
-    if (whole) { bytes = whole; onProgress?.(size, size); }
+  const tick = (n) => { loaded += n; onProgress?.(Math.max(0, loaded), size || 0); };
+  if (!size) { // size unknown: one plain request, no fingerprint to check
+    const b = await fromAnySource(path, ref, repo, tick);
+    return new Blob([b], { type });
   }
-  if (size && bytes.length !== size) throw new Error(`${path} downloaded incompletely. Try again.`);
-  if (blob && !(await sameAsGit(bytes, blob))) throw new Error(`${path} got scrambled on the way. Try again.`);
-  if (blob) cachePut(blob, bytes.buffer);
-  return bytes;
+  // The git fingerprint is SHA-1 of "blob <size>\0" + the file, so the file is downloaded straight in
+  // after that header: one buffer, checked in place, no extra copies of a 50 MB game.
+  const head = new TextEncoder().encode(blob ? `blob ${size}\0` : '');
+  const all = new Uint8Array(head.length + size);
+  all.set(head);
+  const check = async () => !blob || !globalThis.crypto?.subtle || hex(await crypto.subtle.digest('SHA-1', all)) === blob;
+  const pieces = async (from) => {
+    const ranges = [];
+    for (let a = from; a < size; a += CHUNK) ranges.push([a, Math.min(a + CHUNK, size) - 1]);
+    let next = 0;
+    await Promise.all(Array.from({ length: Math.min(PARALLEL, ranges.length) }, async () => {
+      while (next < ranges.length) await rangeInto(path, ref, repo, all, head.length, ranges[next++], tick);
+    }));
+  };
+  // 1. Whole file, compressed, from whichever source last worked.
+  let got = 0;
+  const s = sources(path, ref, repo)[preferred];
+  try { got = await fetchInto(s.url, s.opts, all, head.length, size, tick); } catch (e) {
+    if (e.status === 404) throw notFound(path);
+    got = e.got || 0;
+  }
+  // 2. Anything missing, in pieces. A stream cut short keeps what it got: only the rest downloads.
+  if (got < size) await pieces(got);
+  if (!(await check())) {
+    // Something on the way changed the file (a filter's warning page, say): fetch it all in pieces.
+    if (got === 0) throw new Error(`${path} got scrambled on the way. Try again.`);
+    loaded = 0; got = 0;
+    await pieces(0);
+    if (!(await check())) throw new Error(`${path} got scrambled on the way. Try again.`);
+  }
+  const file = new Blob([all.subarray(head.length)], { type });
+  if (blob) cachePut(blob, file);
+  return file;
 }
 
 // Where the <head ...> tag ends, found in the raw bytes (only the start of the file is searched).
@@ -1614,18 +1755,62 @@ function headEnd(b) {
   return -1;
 }
 
-// A game from the repo, ready for the player. Big games (Snow Rider is 19 MB) are kept as Blobs the
-// browser can hold outside the page's memory, not as giant strings: on a school laptop, the extra
-// copies were enough to crash the game. `head` ends just after <head>, so the player can put its
-// own script and a <base> (relative images/scripts load from the CDN) in between.
-async function getGameHtml(game, onProgress) {
-  const bytes = await downloadFile({ path: game.path, ref: game.sha, blob: game.blob, size: game.size }, onProgress);
-  const at = headEnd(bytes);
+// A game from the repo, ready for the player. Big games are kept as Blobs (on disk when cached), never
+// as giant strings: on a school laptop, the extra copies were enough to crash the game. `head` ends
+// just after <head>, so the player can put its own script and a <base> (relative images/scripts load
+// from the CDN) in between. The same game asked for twice (hover, then click) downloads once.
+const inflight = new Map();
+function getGameHtml(game, onProgress) {
+  const key = game.path + '@' + (game.blob || game.sha);
+  let job = inflight.get(key);
+  if (!job) {
+    job = { listeners: new Set(), last: null };
+    job.promise = loadGame(game, (a, b) => { job.last = [a, b]; job.listeners.forEach((f) => f(a, b)); });
+    job.promise.catch(() => inflight.delete(key));
+    inflight.set(key, job);
+    // Keep only the newest few finished games around (they're cheap Blobs, but not free).
+    if (inflight.size > 4) inflight.delete(inflight.keys().next().value);
+  }
+  if (onProgress) { job.listeners.add(onProgress); if (job.last) onProgress(...job.last); }
+  return job.promise.finally(() => job.listeners.delete(onProgress));
+}
+const isLoading = (game) => inflight.has(game.path + '@' + (game.blob || game.sha));
+
+async function loadGame(game, onProgress) {
+  let file = await downloadFile({ path: game.path, ref: game.sha, blob: game.blob, size: game.size }, onProgress);
+  let base = cdnUrl(game.sha, (game.dir || GAMES_DIR) + '/');
+  // A small "loader" file that downloads the real game from another GitHub repo and writes it over
+  // itself: download that game here instead, so it gets all of the above and runs in the player.
+  const far = file.size < 16384 && loaderTarget(await file.text());
+  if (far) {
+    let meta = {};
+    try { meta = await gh(`/repos/${far.repo}/contents/${enc(far.path)}?ref=${encodeURIComponent(far.ref)}`, 3600); } catch { /* no size: one plain download */ }
+    file = await downloadFile({ repo: far.repo, path: far.path, ref: far.ref, blob: meta.sha, size: meta.size }, onProgress);
+    base = `https://cdn.jsdelivr.net/gh/${far.repo}@${enc(far.ref)}/${enc(far.path.replace(/[^/]*$/, ''))}`;
+  }
+  const at = headEnd(new Uint8Array(await file.slice(0, 262144).arrayBuffer()));
   return {
-    head: new Blob([at > 0 ? bytes.subarray(0, at) : new Uint8Array(0)]),
-    rest: new Blob([at > 0 ? bytes.subarray(at) : bytes]),
-    base: `<base href="${cdnUrl(game.sha, (game.dir || GAMES_DIR) + '/')}">`,
+    head: at > 0 ? file.slice(0, at) : new Blob([]),
+    rest: at > 0 ? file.slice(at) : file,
+    base: `<base href="${base}">`,
+    size: file.size,
   };
+}
+
+// The game a loader file points at, if it's a file on GitHub: raw.githubusercontent.com/owner/repo/ref/path,
+// github.com/owner/repo/raw|blob/ref/path or cdn.jsdelivr.net/gh/owner/repo@ref/path.
+function loaderTarget(text) {
+  if (!/fetch\s*\(|XMLHttpRequest|document\.write/.test(text)) return null;
+  const pats = [
+    /https:\/\/raw\.githubusercontent\.com\/([\w.-]+\/[\w.-]+)\/(?:refs\/heads\/)?([\w.-]+)\/([^"'`\s?#]+\.html?)/i,
+    /https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/(?:raw|blob)\/(?:refs\/heads\/)?([\w.-]+)\/([^"'`\s?#]+\.html?)/i,
+    /https:\/\/cdn\.jsdelivr\.net\/gh\/([\w.-]+\/[\w.-]+)@([\w.-]+)\/([^"'`\s?#]+\.html?)/i,
+  ];
+  for (const re of pats) {
+    const m = text.match(re);
+    if (m) { try { return { repo: m[1], ref: m[2], path: decodeURIComponent(m[3]) }; } catch { return null; } }
+  }
+  return null;
 }
 
 async function getUsersFile(force = false) {
@@ -1678,6 +1863,27 @@ async function updateUsersFile(token, mutate, message) {
     throw await apiError(put);
   }
   throw new Error('users.json is busy right now. Try again in a moment.');
+}
+
+// ─── Music: Music/<Song>.mp3|wav, or Music/<Album>/<Song>.mp3 ───
+// Cover art is an image with the same name next to the song, or cover.jpg/png in its folder.
+async function getMusic(force = false) {
+  const { sha, paths, info } = await getPaths(force);
+  const songRe = new RegExp(`^${esc(MUSIC_DIR)}/(?:(.+)/)?([^/]+)\\.(mp3|wav|ogg|m4a)$`, 'i');
+  const imgRe = new RegExp(`^${esc(MUSIC_DIR)}/(.+)\\.(png|jpe?g|webp|gif|avif|svg)$`, 'i');
+  const imgs = new Map();
+  for (const p of paths) { const m = p.match(imgRe); if (m) imgs.set(m[1].toLowerCase(), p); }
+  return paths.map((p) => p.match(songRe)).filter(Boolean).map((m) => {
+    const folder = m[1] || '';
+    const at = folder ? folder + '/' : '';
+    const cover = imgs.get((at + m[2]).toLowerCase()) || imgs.get((at + 'cover').toLowerCase()) || imgs.get((at + 'folder').toLowerCase()) || null;
+    const { blob, size } = info.get(m[0]) || {};
+    return {
+      title: m[2].replace(/_/g, ' '), album: folder, path: m[0], sha, blob, size,
+      type: { mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg', m4a: 'audio/mp4' }[m[3].toLowerCase()],
+      url: rawUrl(sha, m[0]), cover: cover ? rawUrl(sha, cover) : null, coverPath: cover,
+    };
+  }).sort((a, b) => a.album.localeCompare(b.album) || a.title.localeCompare(b.title, 'en', { numeric: true }));
 }
 
 // ─── Leaderboard stats: Stats/<pubkey hex>.json, one small file per player ───
@@ -1791,7 +1997,7 @@ async function verifyGist(login, gistId, npub) {
   return Object.values(g.files || {}).some((f) => (f.content || '').includes(npub));
 }
 
-return { setAuthToken, repoUrl, rawUrl, cdnUrl, blobUrl, getRepo, getCommits, getUser, getHead, getGames, downloadFile, getGameHtml, getUsersFile, updateUsersFile, getAllStats, updateJsonFile, getPfps, uploadPfp, gistIdFrom, proofText, verifyGist };
+return { setAuthToken, repoUrl, rawUrl, cdnUrl, blobUrl, getRepo, getCommits, getUser, getHead, getGames, downloadFile, getGameHtml, isLoading, loaderTarget, getUsersFile, updateUsersFile, getMusic, getAllStats, updateJsonFile, getPfps, uploadPfp, gistIdFrom, proofText, verifyGist };
 })();
 
 // ── sitekey.js ──
@@ -2373,6 +2579,203 @@ setTimeout(flush, 5000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
 
 return { statsChanged, today, pendingFor, recordPlay, recordChess, recordBotGame, apply, liveStreak, nameFor, flush };
+})();
+
+// ── player.js ──
+const __m_player = (() => {
+// The music player: one <audio> and a bar at the bottom of the page that stay put while you change tabs,
+// so music keeps playing during games, chess and chat.
+// A song streams from raw.githubusercontent.com first. If that's blocked, it downloads in pieces from
+// GitHub's API (like big games), is kept in the browser and plays from there.
+const { downloadFile } = __m_github;
+const { $, esc, store, emitter } = __m_util;
+
+const musicChanged = emitter();
+const audio = new Audio();
+audio.preload = 'auto';
+let queue = [], index = -1, blobUrl = null, fallback = false, loadId = 0, bar = null, note = '';
+let shuffle = !!store.get('bg.music.shuffle', false);
+let repeat = store.get('bg.music.repeat', 'off'); // off | all | one
+audio.volume = Math.min(1, Math.max(0, +store.get('bg.music.volume', 0.8)));
+
+const current = () => queue[index] || null;
+const isPlaying = () => !audio.paused && !!current();
+const state = () => ({ track: current(), playing: isPlaying(), shuffle, repeat, note });
+const changed = () => { drawBar(); musicChanged.emit(state()); };
+
+// Play list[i] and keep list as the queue for next/previous.
+function playList(list, i = 0) {
+  queue = list.slice();
+  start(i);
+}
+function toggle() {
+  if (!current()) return;
+  if (audio.paused) audio.play().catch(() => {}); else audio.pause();
+}
+function next(auto = false) {
+  if (!queue.length) return;
+  if (auto && repeat === 'one') { audio.currentTime = 0; audio.play().catch(() => {}); return; }
+  let i;
+  if (shuffle && queue.length > 1) { do i = Math.floor(Math.random() * queue.length); while (i === index); }
+  else i = index + 1;
+  if (i >= queue.length) {
+    if (repeat === 'off' && auto) { audio.pause(); audio.currentTime = 0; changed(); return; }
+    i = 0;
+  }
+  start(i);
+}
+function prev() {
+  if (!queue.length) return;
+  if (audio.currentTime > 3) { audio.currentTime = 0; return; }
+  start((index - 1 + queue.length) % queue.length);
+}
+function setShuffle(v) { shuffle = v; store.set('bg.music.shuffle', v); changed(); }
+function cycleRepeat() { repeat = repeat === 'off' ? 'all' : repeat === 'all' ? 'one' : 'off'; store.set('bg.music.repeat', repeat); changed(); }
+function stop() {
+  audio.pause(); audio.removeAttribute('src'); audio.load();
+  if (blobUrl) { URL.revokeObjectURL(blobUrl); blobUrl = null; }
+  queue = []; index = -1; note = '';
+  bar?.remove(); bar = null;
+  document.body.classList.remove('has-music');
+  changed();
+}
+
+function start(i) {
+  index = i;
+  const t = current();
+  if (!t) return;
+  const my = ++loadId;
+  fallback = false; note = '';
+  if (blobUrl) { URL.revokeObjectURL(blobUrl); blobUrl = null; }
+  audio.src = t.url;
+  audio.play().catch(() => {});
+  setSession(t);
+  changed();
+  // Some filters hold the request open forever instead of failing: give streaming 12 seconds to start.
+  setTimeout(() => { if (my === loadId && !fallback && audio.readyState === 0) useDownload(my); }, 12000);
+}
+
+// Streaming failed: download it (in pieces, cached) and play it from the browser's memory.
+async function useDownload(my) {
+  const t = current();
+  if (!t || fallback) return;
+  fallback = true;
+  note = 'Loading…';
+  changed();
+  try {
+    const file = await downloadFile({ path: t.path, ref: t.sha, blob: t.blob, size: t.size, type: t.type }, (got, total) => {
+      if (my === loadId && total > 1048576) { note = `Loading… ${Math.round((got / total) * 100)}%`; drawNote(); }
+    });
+    if (my !== loadId) return;
+    blobUrl = URL.createObjectURL(file);
+    note = '';
+    audio.src = blobUrl;
+    audio.play().catch(() => {});
+  } catch (ex) {
+    if (my !== loadId) return;
+    note = "Couldn't load this song: " + ex.message;
+  }
+  changed();
+}
+
+audio.addEventListener('error', () => { if (current() && !fallback) useDownload(loadId); else if (current()) { note = "This file can't be played. Is it a real .mp3 or .wav?"; changed(); } });
+audio.addEventListener('ended', () => next(true));
+['play', 'pause'].forEach((e) => audio.addEventListener(e, changed));
+audio.addEventListener('timeupdate', () => drawTime());
+audio.addEventListener('loadedmetadata', () => drawTime());
+
+function setSession(t) {
+  if (!('mediaSession' in navigator)) return;
+  try {
+    navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: t.album || 'BradGPT Games', album: t.album || 'Music', artwork: t.cover ? [{ src: t.cover }] : [] });
+    navigator.mediaSession.setActionHandler('play', () => audio.play());
+    navigator.mediaSession.setActionHandler('pause', () => audio.pause());
+    navigator.mediaSession.setActionHandler('nexttrack', () => next());
+    navigator.mediaSession.setActionHandler('previoustrack', () => prev());
+  } catch { /* not supported */ }
+}
+
+// ─── The bar ───
+const fmt = (s) => (isFinite(s) && s >= 0 ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}` : '–:––');
+const ICONS = {
+  play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>',
+  pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 5h3v14h-3zM13.5 5h3v14h-3z" fill="currentColor"/></svg>',
+  prev: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6v12M18 6.5v11L9.5 12z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>',
+  next: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 6v12M6 6.5v11l8.5-5.5z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>',
+  shuffle: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3.5c4.5 0 4.5 10 9 10H20m0 0-2.5-2.5M20 17l-2.5 2.5M4 17h3.5c1.6 0 2.6-1.3 3.4-3M20 7h-3.5c-1.6 0-2.6 1.3-3.4 3M20 7l-2.5-2.5M20 7l-2.5 2.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  repeat: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11V9.5A2.5 2.5 0 0 1 7.5 7H19m0 0-2.5-2.5M19 7l-2.5 2.5M19 13v1.5a2.5 2.5 0 0 1-2.5 2.5H5m0 0 2.5 2.5M5 17l2.5-2.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  close: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+  vol: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z" fill="currentColor"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
+  note: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.5" fill="currentColor"/><circle cx="16.5" cy="16" r="2.5" fill="currentColor"/></svg>',
+};
+
+let seeking = false;
+function drawBar() {
+  const t = current();
+  if (!t) return;
+  if (!bar) {
+    bar = document.createElement('div');
+    bar.className = 'music-bar';
+    bar.setAttribute('role', 'region');
+    bar.setAttribute('aria-label', 'Music player');
+    bar.innerHTML = `
+      <a class="mb-song" href="#/music"><span class="mb-cover"></span><span class="mb-text"><b></b><small></small></span></a>
+      <div class="mb-mid">
+        <div class="mb-btns">
+          <button class="mb-ic mb-shuffle" aria-label="Shuffle">${ICONS.shuffle}</button>
+          <button class="mb-ic" data-a="prev" aria-label="Previous">${ICONS.prev}</button>
+          <button class="mb-play" aria-label="Play"></button>
+          <button class="mb-ic" data-a="next" aria-label="Next">${ICONS.next}</button>
+          <button class="mb-ic mb-repeat" aria-label="Repeat"><span>${ICONS.repeat}</span><i>1</i></button>
+        </div>
+        <div class="mb-seek"><span class="mb-cur">0:00</span><input type="range" min="0" max="1000" value="0" aria-label="Seek"><span class="mb-dur">–:––</span></div>
+      </div>
+      <div class="mb-right"><span class="mb-vol">${ICONS.vol}<input type="range" min="0" max="100" aria-label="Volume"></span><button class="mb-ic" data-a="close" aria-label="Close player">${ICONS.close}</button></div>`;
+    document.body.appendChild(bar);
+    document.body.classList.add('has-music');
+    const seek = $('.mb-seek input', bar), vol = $('.mb-vol input', bar);
+    vol.value = Math.round(audio.volume * 100);
+    vol.oninput = () => { audio.volume = vol.value / 100; store.set('bg.music.volume', audio.volume); };
+    seek.oninput = () => { seeking = true; $('.mb-cur', bar).textContent = fmt((seek.value / 1000) * audio.duration); };
+    seek.onchange = () => { if (isFinite(audio.duration)) audio.currentTime = (seek.value / 1000) * audio.duration; seeking = false; };
+    bar.addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      if (b.classList.contains('mb-play')) toggle();
+      else if (b.classList.contains('mb-shuffle')) setShuffle(!shuffle);
+      else if (b.classList.contains('mb-repeat')) cycleRepeat();
+      else if (b.dataset.a === 'prev') prev();
+      else if (b.dataset.a === 'next') next();
+      else if (b.dataset.a === 'close') stop();
+    });
+  }
+  $('.mb-cover', bar).innerHTML = t.cover ? `<img src="${esc(t.cover)}" alt="" data-p="${esc(t.coverPath)}" data-sha="${esc(t.sha)}" onerror="__bgThumb(this)">` : ICONS.note;
+  $('.mb-text b', bar).textContent = t.title;
+  drawNote();
+  const playing = isPlaying();
+  const pb = $('.mb-play', bar);
+  pb.innerHTML = playing ? ICONS.pause : ICONS.play;
+  pb.setAttribute('aria-label', playing ? 'Pause' : 'Play');
+  $('.mb-shuffle', bar).classList.toggle('on', shuffle);
+  $('.mb-shuffle', bar).setAttribute('aria-pressed', shuffle);
+  const rp = $('.mb-repeat', bar);
+  rp.classList.toggle('on', repeat !== 'off');
+  rp.classList.toggle('one', repeat === 'one');
+  rp.setAttribute('aria-label', repeat === 'off' ? 'Repeat: off' : repeat === 'all' ? 'Repeat: all' : 'Repeat: this song');
+  drawTime();
+}
+function drawNote() {
+  const s = bar && $('.mb-text small', bar);
+  if (s) { s.textContent = note || current()?.album || 'BradGPT Games'; s.classList.toggle('err', /^Couldn|can't/.test(note)); }
+}
+function drawTime() {
+  if (!bar || seeking) return;
+  $('.mb-cur', bar).textContent = fmt(audio.currentTime);
+  $('.mb-dur', bar).textContent = fmt(audio.duration);
+  $('.mb-seek input', bar).value = isFinite(audio.duration) && audio.duration ? Math.round((audio.currentTime / audio.duration) * 1000) : 0;
+}
+
+return { musicChanged, current, isPlaying, state, playList, toggle, next, prev, setShuffle, cycleRepeat, stop, fmt, ICONS };
 })();
 
 // ── pages/chat.js ──
@@ -3329,7 +3732,7 @@ const __m_pages_games = (() => {
 // Games loaded from the GitHub repo: Games/<Name>.html, thumbnail GameThumbnails/<Name>.<img>.
 // Each game runs in a sandboxed iframe (no access to this site's storage, so your keys stay safe).
 const { GAMES_DIR, THUMBS_DIR, BRADGPT_DIR } = __m_config;
-const { getGames, getGameHtml, blobUrl, repoUrl } = __m_github;
+const { getGames, getGameHtml, isLoading, blobUrl, repoUrl } = __m_github;
 const { $, esc, toast, store } = __m_util;
 const { recordPlay } = __m_stats;
 
@@ -3356,6 +3759,36 @@ function card(g) {
 const chessCard = `<a class="game-card chess-card" href="#/chess">
     <div class="thumb chess-thumb"><span>♞&#xFE0E;</span></div>
     <div class="gc-body"><b>Chess</b><small>Online</small></div></a>`;
+
+// Start downloading a game a moment before it's opened: when the mouse rests on its card (games up to
+// 30 MB, one at a time) or as soon as a finger or mouse button goes down on it. The play page then picks
+// up the same download instead of starting its own. Skipped when the browser asks to save data.
+function warmUp(el, games) {
+  if (navigator.connection?.saveData) return;
+  let timer = 0, hovering = null;
+  const gameOf = (a) => {
+    const m = (a.getAttribute('href') || '').match(/^#\/(play|bradgpt)\/(.+)$/);
+    if (!m) return null;
+    const dir = m[1] === 'bradgpt' ? BRADGPT_DIR : GAMES_DIR, name = decodeURIComponent(m[2]);
+    return games().find((g) => g.dir === dir && g.name === name) || null;
+  };
+  const start = (g) => getGameHtml(g).catch(() => {});
+  el.addEventListener('pointerover', (e) => {
+    const a = e.target.closest('a.game-card');
+    if (!a || e.pointerType !== 'mouse') return;
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      const g = gameOf(a);
+      if (!g || hovering || (g.size || 0) > 30 * 1048576 || isLoading(g)) return;
+      hovering = start(g).finally(() => { hovering = null; });
+    }, 180);
+  });
+  el.addEventListener('pointerout', () => clearTimeout(timer));
+  el.addEventListener('pointerdown', (e) => {
+    const a = e.target.closest('a.game-card'), g = a && gameOf(a);
+    if (g && !isLoading(g)) start(g);
+  });
+}
 
 function render(el, which = 'games') {
   const S = SECTIONS[which], dir = S.dir;
@@ -3398,6 +3831,7 @@ function render(el, which = 'games') {
     also.innerHTML = more.length ? `<h2 class="also-h">Also in ${esc(other.title)}</h2><div class="game-grid">${more.map(card).join('')}</div>` : '';
   };
   q.addEventListener('input', draw);
+  warmUp(el, () => [...(mine || []), ...theirs]);
   q.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') { const a = el.querySelector('.game-card[href]'); if (a && q.value.trim()) location.hash = a.getAttribute('href'); }
     if (e.key === 'Escape') { q.value = ''; draw(); }
@@ -3405,9 +3839,13 @@ function render(el, which = 'games') {
   // Press / anywhere on the page to jump to the search box.
   const onKey = (e) => { if (e.key === '/' && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName)) { e.preventDefault(); q.focus(); } };
   document.addEventListener('keydown', onKey);
+  const names = (l) => l.map((g) => g.path + g.blob).join('|');
   getGames(false, dir).then((list) => { mine = list; draw(); }).catch((ex) => {
-    gg.innerHTML = chessFirst('') + `<div class="game-empty panel"><h2>Couldn't load the list</h2><p class="muted">${esc(ex.message)}</p></div>`;
-  });
+    if (!mine) gg.innerHTML = chessFirst('') + `<div class="game-empty panel"><h2>Couldn't load the list</h2><p class="muted">${esc(ex.message)}</p></div>`;
+  }).then(() => getGames(true, dir)).then((list) => {
+    // Then ask GitHub for the newest list, so a game uploaded or renamed a moment ago shows up.
+    if (!mine || names(list) !== names(mine)) { mine = list; draw(); }
+  }).catch(() => {});
   getGames(false, other.dir).then((list) => { theirs = list; draw(); }).catch(() => {});
   return () => document.removeEventListener('keydown', onKey);
 }
@@ -3555,8 +3993,10 @@ if(s.length<=MAX)try{localStorage.setItem(K,s)}catch(x){}});f.focus();})();<\/sc
     w.opener = null;
   };
   const mb = (n) => (n / 1048576).toFixed(1);
+  const find = (list) => list.find((g) => g.name === name) || list.find((g) => g.name.toLowerCase() === name.toLowerCase());
   const load = () => getGames(false, S.dir).then(async (list) => {
-    const game = list.find((g) => g.name === name) || list.find((g) => g.name.toLowerCase() === name.toLowerCase());
+    // Not in the remembered list? It may have just been uploaded: ask GitHub for the newest list.
+    const game = find(list) || find(await getGames(true, S.dir));
     if (!game) {
       stage.innerHTML = `<div class="stage-msg"><div><h2>Not found</h2><p class="muted">There's no ${esc(S.dir)}/${esc(name)}.html in the repo.</p><a class="btn" href="${S.list}">Back to ${esc(S.title)}</a></div></div>`;
       return;
@@ -3564,12 +4004,16 @@ if(s.length<=MAX)try{localStorage.setItem(K,s)}catch(x){}});f.focus();})();<\/sc
     $('#src', el).href = blobUrl(game.path);
     saveKey = 'bg.save.' + S.save + game.name; // BradGPT/ saves kept apart from a Games/ file with the same name
     playId = `${S.dir}/${game.name}`;
-    big = (game.size || 0) > 4 * 1048576;
-    stage.innerHTML = `<div class="stage-msg"><span class="spinner"></span><span id="prog">Loading ${esc(name)}…</span></div>`;
-    const prog = $('#prog', stage);
+    stage.innerHTML = `<div class="stage-msg"><div class="load-box"><span class="spinner"></span><span id="prog">Loading ${esc(name)}…</span><span class="load-bar"><i id="progBar"></i></span></div></div>`;
+    const prog = $('#prog', stage), bar = $('#progBar', stage);
+    const t0 = performance.now();
     html = await getGameHtml(game, (got, total) => {
-      if (prog.isConnected && total > 2 * 1048576) prog.textContent = `Loading ${name}… ${mb(Math.max(0, got))} of ${mb(total)} MB`;
+      if (!prog.isConnected || total < 2 * 1048576) return;
+      const secs = (performance.now() - t0) / 1000, rate = got / Math.max(secs, 0.25);
+      prog.textContent = `Loading ${name}… ${mb(got)} of ${mb(total)} MB` + (secs > 2 && rate > 0 && got < total ? ` · about ${Math.max(1, Math.ceil((total - got) / rate))} s left` : '');
+      bar.style.width = Math.min(100, (got / total) * 100).toFixed(1) + '%';
     });
+    big = html.size > 4 * 1048576; // the real game's size (a loader file is tiny but its game isn't)
     mount();
   }).catch((ex) => {
     stage.innerHTML = `<div class="stage-msg"><div><h2>Couldn't load the game</h2><p class="muted">${esc(ex.message)}</p><button class="btn" id="again">Try again</button></div></div>`;
@@ -3588,7 +4032,7 @@ if(s.length<=MAX)try{localStorage.setItem(K,s)}catch(x){}});f.focus();})();<\/sc
   };
 }
 
-return { SECTIONS, card, render, renderPlay };
+return { SECTIONS, card, warmUp, render, renderPlay };
 })();
 
 // ── pages/signin.js ──
@@ -4077,7 +4521,7 @@ const { session } = __m_auth;
 const { remember } = __m_profiles;
 const { getRepo, getCommits, getGames, repoUrl } = __m_github;
 const { loadRegistry } = __m_registry;
-const { card } = __m_pages_games;
+const { card, warmUp } = __m_pages_games;
 const { roomId, msgRow } = __m_pages_chat;
 const { $, esc, timeAgo } = __m_util;
 
@@ -4142,7 +4586,10 @@ function render(el) {
   </section>`;
 
   const hg = $('#hg', el);
+  let homeGames = [];
+  warmUp(hg, () => homeGames);
   getGames().then((list) => {
+    homeGames = list;
     $('#hfGames', el).textContent = list.length + 1;
     hg.innerHTML = list.slice(0, 7).map(card).join('') + `<a class="game-card chess-card" href="#/chess"><div class="thumb chess-thumb"><span>♞&#xFE0E;</span></div><div class="gc-body"><b>Chess</b><small>Online</small></div></a>`;
   }).catch(() => {
@@ -4322,6 +4769,82 @@ function buildRows(players, which, game) {
 return { render };
 })();
 
+// ── pages/music.js ──
+const __m_pages_music = (() => {
+// The Music tab: every .mp3 / .wav in the repo's Music folder. Playing happens in player.js,
+// so it keeps going when you leave this page.
+const { MUSIC_DIR } = __m_config;
+const { getMusic, repoUrl } = __m_github;
+const { playList, toggle, current, isPlaying, setShuffle, musicChanged, ICONS } = __m_player;
+const { $, esc } = __m_util;
+
+const mb = (n) => (n ? (n / 1048576).toFixed(1) + ' MB' : '');
+
+function render(el) {
+  el.innerHTML = `
+  <section class="band">
+    <div class="page-head">
+      <h1>Music</h1>
+      <p class="lead">Songs from the <a target="_blank" rel="noopener" href="${esc(repoUrl)}/tree/main/${esc(MUSIC_DIR)}">${esc(MUSIC_DIR)}</a> folder on GitHub. They keep playing while you switch tabs, even during a game.</p>
+      <div class="music-tools">
+        <div class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m16 16 4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <input type="search" id="mq" placeholder="Search songs" aria-label="Search songs" autocomplete="off"></div>
+        <button class="btn primary" id="playAll" disabled>${ICONS.play} Play all</button>
+        <button class="btn" id="shuf" disabled>${ICONS.shuffle} Shuffle</button>
+      </div>
+    </div>
+    <div class="panel song-panel" id="songs"><p class="muted">Loading songs…</p></div>
+  </section>`;
+
+  let songs = null;
+  const q = $('#mq', el), box = $('#songs', el);
+  const norm = (s) => s.toLowerCase().replace(/[\s_-]+/g, '');
+  const shown = () => { const t = norm(q.value); return t ? songs.filter((s) => norm(s.title + ' ' + s.album).includes(t)) : songs; };
+
+  const draw = () => {
+    if (!songs) return;
+    $('#playAll', el).disabled = $('#shuf', el).disabled = !songs.length;
+    if (!songs.length) {
+      box.innerHTML = `<div class="lb-empty"><h2>No songs yet</h2>
+        <p class="muted">Upload <code>.mp3</code> or <code>.wav</code> files to a <code>${esc(MUSIC_DIR)}</code> folder in the repo and they show up here.
+        A subfolder like <code>${esc(MUSIC_DIR)}/My Album/</code> becomes an album. For cover art, add an image with the same name as the song, or <code>cover.jpg</code> in the folder.</p>
+        <a class="btn" target="_blank" rel="noopener" href="${esc(repoUrl)}/upload/main/${esc(MUSIC_DIR)}">Upload on GitHub</a></div>`;
+      return;
+    }
+    const list = shown();
+    const cur = current(), playing = isPlaying();
+    box.innerHTML = list.length ? `<ol class="songs">${list.map((s, i) => {
+      const on = cur && cur.path === s.path;
+      return `<li><button class="song ${on ? 'on' : ''}" data-i="${i}" aria-label="${on && playing ? 'Pause' : 'Play'} ${esc(s.title)}">
+        <span class="sn">${on && playing ? '<span class="eq"><i></i><i></i><i></i></span>' : `<span class="num">${i + 1}</span><span class="pl">${ICONS.play}</span>`}</span>
+        <span class="sc">${s.cover ? `<img src="${esc(s.cover)}" alt="" loading="lazy" data-p="${esc(s.coverPath)}" data-sha="${esc(s.sha)}" onerror="__bgThumb(this)">` : ICONS.note}</span>
+        <span class="st"><b>${esc(s.title)}</b>${s.album ? `<small>${esc(s.album)}</small>` : ''}</span>
+        <span class="sm muted">${[esc(s.path.split('.').pop().toUpperCase()), mb(s.size)].filter(Boolean).join(' · ')}</span></button></li>`;
+    }).join('')}</ol>` : `<p class="muted">No song called “${esc(q.value.trim())}”.</p>`;
+  };
+
+  box.addEventListener('click', (e) => {
+    const b = e.target.closest('.song');
+    if (!b) return;
+    const list = shown(), s = list[+b.dataset.i], cur = current();
+    if (cur && cur.path === s.path) toggle();
+    else playList(list, +b.dataset.i);
+  });
+  $('#playAll', el).onclick = () => { setShuffle(false); playList(shown(), 0); };
+  $('#shuf', el).onclick = () => { const l = shown(); setShuffle(true); playList(l, Math.floor(Math.random() * l.length)); };
+  q.addEventListener('input', draw);
+
+  getMusic().then((l) => { songs = l; draw(); }).catch((ex) => {
+    box.innerHTML = `<p class="muted">Couldn't load the songs: ${esc(ex.message)}</p>`;
+  }).then(() => getMusic(true)).then((l) => { // then the newest list, so a song uploaded a moment ago shows up
+    if (!songs || l.map((s) => s.path + s.blob).join() !== songs.map((s) => s.path + s.blob).join()) { songs = l; draw(); }
+  }).catch(() => {});
+  return musicChanged.on(draw);
+}
+
+return { render };
+})();
+
 // ── app.js ──
 const { $, $$, esc } = __m_util;
 const { pool } = __m_nostr;
@@ -4336,6 +4859,7 @@ const chess = __m_pages_chess;
 const account = __m_pages_account;
 const games = __m_pages_games;
 const leaderboards = __m_pages_leaderboards;
+const music = __m_pages_music;
 const { flush: flushStats } = __m_stats;
 const { loadRegistry } = __m_registry;
 const signin = __m_pages_signin;
@@ -4351,6 +4875,7 @@ const routes = [
   [/^chess(?:\/([A-Za-z0-9]{3,8}))?$/, (el, m) => chess.render(el, m[1])],
   [/^chat(?:\/([a-z]+))?$/, (el, m) => chat.render(el, m[1])],
   [/^dms(?:\/(\w+))?$/, (el, m) => dms.render(el, m[1])],
+  [/^music$/, (el) => music.render(el)],
   [/^leaderboards(?:\/(\w+))?$/, (el, m) => leaderboards.render(el, m[1])],
   [/^account$/, (el) => account.render(el)],
   [/^signin$/, (el) => signin.render(el)],
