@@ -1327,7 +1327,8 @@ async function getGames(force = false) {
   for (const p of paths) { const m = p.match(thumbRe); if (m) thumbs.set(m[1].toLowerCase(), p); }
   return paths.map((p) => p.match(gameRe)).filter(Boolean).map((m) => {
     const th = thumbs.get(m[1].toLowerCase());
-    return { name: m[1], path: m[0], sha, thumb: th ? cdnUrl(sha, th) : null, thumbPath: th || null };
+    // Like Bradstagram: a plain raw.githubusercontent.com image first.
+    return { name: m[1], path: m[0], sha, thumb: th ? rawUrl(sha, th) : null, thumbPath: th || null };
   }).sort((a, b) => a.name.localeCompare(b.name));
 }
 
@@ -1346,16 +1347,20 @@ async function readRepo(path, ref, as = 'text') {
   throw Object.assign(new Error(`Couldn't download ${path} from GitHub (${r.status})`), { status: r.status });
 }
 
-// Thumbnails come from the jsDelivr CDN; if that's blocked, <img onerror> calls this to load the
-// image through GitHub's API instead, and hides it if that fails too.
+// Thumbnails load like Bradstagram's images: raw.githubusercontent.com first. If that's blocked,
+// <img onerror> calls this: GitHub's API with the site token (like Bradstagram's DM photos) as a
+// blob image, then the jsDelivr CDN, and the image is hidden only if all three fail.
 globalThis.__bgThumb = async (img) => {
   img.onerror = null;
   const { p, sha } = img.dataset;
+  if (!p || !sha) return img.remove();
   try {
-    const b = p && sha ? await readRepo(p, sha, 'blob') : null;
-    if (b) { img.src = URL.createObjectURL(b); return; }
-  } catch { /* fall through */ }
-  img.remove();
+    const r = await fetch(`${API}/repos/${GITHUB_REPO}/contents/${enc(p)}?ref=${encodeURIComponent(sha)}`,
+      { headers: { ...headers(), Accept: 'application/vnd.github.raw+json' }, cache: 'force-cache' });
+    if (r.ok) { img.src = URL.createObjectURL(await r.blob()); return; }
+  } catch { /* blocked: try the CDN */ }
+  img.onerror = () => img.remove();
+  img.src = cdnUrl(sha, p);
 };
 
 // Game HTML from the repo, with a <base> so its relative images/scripts load from the CDN.
