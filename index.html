@@ -175,9 +175,27 @@ label > input, label > textarea, label > .row { margin-top: 7px; }
 .logo-text em { font-style: normal; color: var(--accent); font-weight: 500; }
 #nav { display: flex; gap: 2px; padding: 4px; border-radius: 999px; margin: 0 auto; background: rgba(10,22,51,.05); box-shadow: inset 0 1px 2px rgba(10,22,51,.07); }
 #nav a { position: relative; display: flex; align-items: center; gap: 7px; color: var(--ink-2); font-size: 15px; font-weight: 500; padding: 8px 16px; border-radius: 999px; transition: color .2s, background .25s var(--ease); }
-#nav a svg { width: 18px; height: 18px; }#nav a:hover { color: var(--ink); }
+#nav a svg { width: 18px; height: 18px; }
+#nav a:hover { color: var(--ink); }
 #nav a.on { color: var(--ink); background: #fff; box-shadow: 0 1px 1px rgba(10,22,51,.06), 0 6px 16px -8px rgba(25,55,140,.5); }
 #nav a.on svg { color: var(--accent); }
+#nav .nav-short { display: none; }
+/* Six tabs: big screens get a wider top bar; laptop-size screens drop the tab icons, then other extras, so nothing overlaps. */
+@media (min-width: 1361px) { .top-inner { max-width: 1290px; } }
+@media (min-width: 761px) { #nav a { flex: none; } }
+@media (min-width: 761px) and (max-width: 1360px) {
+  #nav a svg { display: none; }
+  #nav a { padding: 8px 13px; }
+}
+@media (min-width: 761px) and (max-width: 1100px) {
+  .relays, .me-name, .gh span { display: none; }
+  #nav a { padding: 8px 10px; font-size: 14px; }
+}
+@media (min-width: 761px) and (max-width: 940px) {
+  .logo-text { display: none; }
+  #nav .nav-long { display: none; }
+  #nav .nav-short { display: inline; }
+}
 .badge { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 11px; font-weight: 700; display: inline-grid; place-items: center; }
 .badge[hidden] { display: none; }
 .right { display: flex; align-items: center; gap: 8px; flex: none; }
@@ -443,6 +461,42 @@ form details summary { cursor: pointer; margin-bottom: 8px; }
 .search input { width: 100%; padding-left: 40px; }
 .search svg { position: absolute; left: 14px; top: 50%; width: 18px; height: 18px; transform: translateY(-50%); color: var(--ink-2); pointer-events: none; }
 .also-h { margin: 32px 0 14px; font-size: 18px; }
+
+/* Leaderboards */
+.lb-tabs { display: inline-flex; flex-wrap: wrap; margin-top: 6px; }
+.lb-tabs a { display: flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 16px; border-radius: 999px; font-size: 15px; color: var(--ink-2); transition: background .25s var(--ease), color .2s; }
+.lb-tabs a svg { width: 18px; height: 18px; }
+.lb-tabs a:hover { color: var(--ink); }
+.lb-tabs a.on { color: var(--ink); font-weight: 600; background: #fff; box-shadow: 0 1px 1px rgba(10,22,51,.06), 0 6px 16px -8px rgba(25,55,140,.45); }
+.lb-pick { display: inline-flex; align-items: center; gap: 10px; margin: 0 0 16px; }
+.lb-pick select { font: 15px var(--font); color: var(--ink); padding: 8px 12px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255,255,255,.8); }
+.lb-panel { padding: 8px; }
+.lb { width: 100%; border-collapse: collapse; font-size: 15px; }
+.lb th { text-align: left; font-size: 13px; font-weight: 500; color: var(--ink-2); padding: 10px 14px; white-space: nowrap; }
+.lb td { padding: 8px 14px; border-top: 1px solid var(--line); }
+.lb .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.lb td.main { font-weight: 700; font-size: 16px; }
+.lb .rk { width: 44px; text-align: center; }
+.lb tr.me td { background: rgba(37,99,255,.07); }
+.lb tr.me td:first-child { border-radius: 14px 0 0 14px; }
+.lb tr.me td:last-child { border-radius: 0 14px 14px 0; }
+.rank { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; font-weight: 600; font-size: 14px; color: var(--ink-2); }
+.rank.r1 { background: linear-gradient(160deg, #ffe58a, #f5b400); color: #5a3d00; }
+.rank.r2 { background: linear-gradient(160deg, #f1f4f9, #b9c2d0); color: #2c3644; }
+.rank.r3 { background: linear-gradient(160deg, #ffd2a8, #d98a4a); color: #4d2606; }
+.lb-who { display: flex; align-items: center; gap: 12px; background: none; border: 0; padding: 0; cursor: pointer; font: inherit; color: inherit; text-align: left; }
+.lb-who span { display: flex; flex-direction: column; }
+.lb-who small { color: var(--ink-2); font-size: 13px; font-weight: 400; }
+.lb-who b small { font-size: 13px; }
+.lb-empty { text-align: center; padding: 36px 16px; }
+.lb-note { margin-top: 14px; }
+@media (max-width: 640px) {
+  .lb th, .lb td { padding: 8px 8px; }
+  .lb td.num:not(.main), .lb th.num:not(:nth-child(3)) { display: none; }
+  .lb-tabs { display: flex; flex-wrap: nowrap; }
+  .lb-tabs a { padding: 0 10px; font-size: 13px; flex: 1 1 auto; justify-content: center; gap: 6px; white-space: nowrap; }
+  .lb-tabs a svg { display: none; }
+}
 .acct-head { display: flex; align-items: center; gap: 20px; margin-bottom: 28px; flex-wrap: wrap; }
 .acct-head > div { flex: 1; }
 .acct-head h1 { margin-bottom: 8px; }
@@ -516,7 +570,10 @@ body:has(.chat-layout, .dm-layout) .foot { display: none; }
   #nav { position: fixed; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 60; margin: 0; padding: 6px;
     background: rgba(255,255,255,.62); -webkit-backdrop-filter: blur(28px) saturate(170%); backdrop-filter: blur(28px) saturate(170%);
     box-shadow: inset 0 1px 1px #fff, 0 0 0 1px rgba(255,255,255,.8), 0 18px 40px -14px rgba(25,55,140,.55); }
-  #nav a { flex-direction: column; gap: 2px; font-size: 11px; padding: 7px 14px; }
+  #nav { width: min(calc(100vw - 20px), 560px); justify-content: space-between; }
+  #nav a { flex-direction: column; gap: 2px; font-size: 11px; padding: 7px 4px; flex: 1 1 0; min-width: 0; white-space: nowrap; }
+  #nav .nav-long { display: none; }
+  #nav .nav-short { display: inline; }
   #nav a svg { width: 22px; height: 22px; }
   #nav .badge { position: absolute; top: 2px; right: 8px; }
   body { padding-bottom: 92px; }
@@ -562,6 +619,7 @@ body:has(.chat-layout, .dm-layout) .foot { display: none; }
       <a href="#/games" data-sec="games"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="11" rx="5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 10.5v4M6 12.5h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="15.5" cy="11.5" r="1.1" fill="currentColor"/><circle cx="17.5" cy="13.8" r="1.1" fill="currentColor"/></svg><span>Games</span></a>
       <a href="#/bradgpt" data-sec="bradgpt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l1.9 4.6 4.6 1.9-4.6 1.9L12 16.5l-1.9-4.6L5.5 10l4.6-1.9z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M18 15.5l.8 1.9 1.9.8-1.9.8-.8 1.9-.8-1.9-1.9-.8 1.9-.8z" fill="currentColor"/></svg><span>BradGPT</span></a>
       <a href="#/chess" data-sec="chess"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 20h9M9.5 17h6l-.8-5.5 2.3-2.2-1.3-4.3h-2.2L12 3.5 9.8 6.5C8 7.5 7 9.3 7 11l2.8-.5L9.5 17z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg><span>Chess</span></a>
+      <a href="#/leaderboards" data-sec="leaderboards"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5v1.5A3 3 0 0 0 8 10.5M16 6h3v1.5a3 3 0 0 1-3 3M12 13v4m-3.5 3h7l-.8-3h-5.4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg><span class="nav-long">Leaderboards</span><span class="nav-short">Leaders</span></a>
       <a href="#/chat" data-sec="chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4A1.5 1.5 0 0 1 4 14.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span>Chat</span></a>
       <a href="#/dms" data-sec="dms"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m4.5 7 7.5 6 7.5-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span>Messages</span><span class="badge" id="dmBadge" hidden>0</span></a>
     </nav>
@@ -717,6 +775,7 @@ const GITHUB_BRANCH = 'main';
 const GAMES_DIR = 'Games';            // Games/<Name>.html  → game called <Name>
 const THUMBS_DIR = 'GameThumbnails';  // GameThumbnails/<Name>.png|jpg|webp|gif|svg
 const BRADGPT_DIR = 'BradGPT';        // BradGPT/<Name>.html → the BradGPT tab
+const STATS_DIR = 'Stats';            // Stats/<pubkey hex>.json → a player's leaderboard scores (written with SITE_TOKEN)
 const PFPS_DIR = 'Pfps';              // Pfps/<pubkey hex>.jpg → a player's profile picture (uploaded with SITE_TOKEN)
 const USERS_FILE = 'Users/users.json';
 // ─── Site GitHub token (like Bradstagram) ───
@@ -758,7 +817,7 @@ const ROOMS = [
   { id: 'lobby', name: 'Main chat', blurb: 'The chat room for everyone on BradGPT Games' },
 ];
 
-return { SITE_NAME, GITHUB_REPO, GITHUB_BRANCH, GAMES_DIR, THUMBS_DIR, BRADGPT_DIR, PFPS_DIR, USERS_FILE, SITE_TOKEN, SITE_URL, siteLink, DEFAULT_RELAYS, APP_TAG, KIND, ROOMS };
+return { SITE_NAME, GITHUB_REPO, GITHUB_BRANCH, GAMES_DIR, THUMBS_DIR, BRADGPT_DIR, STATS_DIR, PFPS_DIR, USERS_FILE, SITE_TOKEN, SITE_URL, siteLink, DEFAULT_RELAYS, APP_TAG, KIND, ROOMS };
 })();
 
 // ── util.js ──
@@ -1292,7 +1351,7 @@ return { profileUpdated, shortKey, getProfile, ingest, displayName, setRepoPfps,
 const __m_github = (() => {
 // GitHub: repo info, games + thumbnails from the repo, the Users/users.json registry,
 // and gist-based identity proofs (older NIP-39 style links).
-const { GITHUB_REPO, GITHUB_BRANCH, GAMES_DIR, THUMBS_DIR, USERS_FILE, PFPS_DIR } = __m_config;
+const { GITHUB_REPO, GITHUB_BRANCH, GAMES_DIR, THUMBS_DIR, USERS_FILE, PFPS_DIR, STATS_DIR } = __m_config;
 
 const API = 'https://api.github.com';
 
@@ -1621,6 +1680,58 @@ async function updateUsersFile(token, mutate, message) {
   throw new Error('users.json is busy right now. Try again in a moment.');
 }
 
+// ─── Leaderboard stats: Stats/<pubkey hex>.json, one small file per player ───
+// Every player's file, read through a cache keyed by the file's git blob id, so only changed files download.
+async function getAllStats(force = false) {
+  const { sha, paths, info } = await getPaths(force);
+  const re = new RegExp(`^${esc(STATS_DIR)}/([0-9a-f]{64})\\.json$`, 'i');
+  let cache = {};
+  try { cache = JSON.parse(localStorage.getItem('bg.statcache') || '{}'); } catch { /* start over */ }
+  const next = {};
+  const list = paths.map((p) => [p, p.match(re)]).filter(([, m]) => m);
+  let i = 0;
+  const out = [];
+  const worker = async () => {
+    while (i < list.length) {
+      const [p, m] = list[i++];
+      const blob = info.get(p)?.blob;
+      let data = cache[p]?.blob === blob ? cache[p].data : null;
+      if (!data) { try { data = JSON.parse((await readRepo(p, sha)) || 'null'); } catch { data = null; } }
+      if (data && typeof data === 'object') { next[p] = { blob, data }; out.push({ pubkey: m[1].toLowerCase(), data }); }
+    }
+  };
+  await Promise.all([1, 2, 3, 4, 5, 6].map(worker));
+  try { localStorage.setItem('bg.statcache', JSON.stringify(next)); } catch { /* storage full */ }
+  return out;
+}
+
+// Read a JSON file (an object), change it with mutate(obj) → newObj and commit it; retries on conflicts.
+async function updateJsonFile(token, path, mutate, message) {
+  const url = `${API}/repos/${GITHUB_REPO}/contents/${enc(path)}`;
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const r = await fetch(`${url}?ref=${encodeURIComponent(GITHUB_BRANCH)}`, { headers: headers(token), cache: 'no-store' });
+    let sha, obj = {};
+    if (r.ok) {
+      const j = await r.json();
+      sha = j.sha;
+      try { const v = JSON.parse(b64ToText(j.content || '') || '{}'); if (v && typeof v === 'object' && !Array.isArray(v)) obj = v; } catch { /* broken file: start fresh */ }
+    } else if (r.status !== 404) throw await apiError(r);
+    const next = mutate(obj);
+    const put = await fetch(url, {
+      method: 'PUT',
+      headers: { ...headers(token), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message, branch: GITHUB_BRANCH, content: textToB64(JSON.stringify(next, null, 2) + '\n'), ...(sha ? { sha } : {}) }),
+    });
+    if (put.ok) {
+      Object.keys(sessionStorage).filter((k) => k.startsWith('bg.gh.')).forEach((k) => sessionStorage.removeItem(k));
+      return next;
+    }
+    if (put.status === 409 || put.status === 422) { await new Promise((res) => setTimeout(res, 400 + Math.random() * 800)); continue; }
+    throw await apiError(put);
+  }
+  throw new Error('GitHub is busy right now. Try again in a moment.');
+}
+
 // ─── Profile pictures: Pfps/<pubkey hex>.jpg ───
 // Everyone's picture, from the repo listing: pubkey → { path, sha, url }.
 async function getPfps(force = false) {
@@ -1680,7 +1791,7 @@ async function verifyGist(login, gistId, npub) {
   return Object.values(g.files || {}).some((f) => (f.content || '').includes(npub));
 }
 
-return { setAuthToken, repoUrl, rawUrl, cdnUrl, blobUrl, getRepo, getCommits, getUser, getHead, getGames, downloadFile, getGameHtml, getUsersFile, updateUsersFile, getPfps, uploadPfp, gistIdFrom, proofText, verifyGist };
+return { setAuthToken, repoUrl, rawUrl, cdnUrl, blobUrl, getRepo, getCommits, getUser, getHead, getGames, downloadFile, getGameHtml, getUsersFile, updateUsersFile, getAllStats, updateJsonFile, getPfps, uploadPfp, gistIdFrom, proofText, verifyGist };
 })();
 
 // ── sitekey.js ──
@@ -2144,6 +2255,126 @@ function openProfile(pk) {
 return { parsePubkey, resolveUser, openProfile };
 })();
 
+// ── stats.js ──
+const __m_stats = (() => {
+// Leaderboard scores. Each signed-in player has Stats/<pubkey hex>.json in the repo:
+//   { "name": "Brad", "plays": { "Games/Slope": 3, "Chess": 2 }, "total": 5,
+//     "streak": { "current": 2, "longest": 4, "last": "2026-12-12" },
+//     "chess": { "wins": 1, "losses": 0, "draws": 0, "botWins": 2, "games": { "AB12CD": "w" } }, "updated": "…" }
+// What happens on this device is kept in localStorage ("pending") first, then written with the site key
+// a few seconds later, so a school network that drops a request never loses a score.
+const { STATS_DIR } = __m_config;
+const { updateJsonFile } = __m_github;
+const { siteToken } = __m_sitekey;
+const { session } = __m_auth;
+const { cachedByPubkey } = __m_registry;
+const { displayName, shortKey } = __m_profiles;
+const { store, emitter } = __m_util;
+
+const statsChanged = emitter();
+const pkey = (pk) => 'bg.stats.pending.' + pk;
+const emptyPending = () => ({ plays: {}, days: [], chess: {}, botWins: 0 });
+
+// Local calendar day, e.g. "2026-12-12".
+function today(d = new Date()) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+function nextDay(day) {
+  const [y, m, d] = day.split('-').map(Number);
+  return today(new Date(y, m - 1, d + 1));
+}
+
+function pendingFor(pk) { return store.get(pkey(pk), null) || emptyPending(); }
+
+function change(fn) {
+  const pk = session.pubkey;
+  if (!pk) return false;
+  const p = pendingFor(pk);
+  if (fn(p) === false) return false;
+  const t = today();
+  if (!p.days.includes(t)) p.days.push(t);
+  store.set(pkey(pk), p);
+  statsChanged.emit();
+  schedule(8000);
+  return true;
+}
+
+// A game from Games/ or BradGPT/ started: id is "Games/Slope" or "BradGPT/Calculator".
+const recordPlay = (id) => change((p) => { p.plays[id] = (p.plays[id] || 0) + 1; });
+
+// An online chess game ended: res is "w" (won), "l" (lost) or "d" (draw). Counted once per game code.
+function recordChess(code, res) {
+  const done = store.get('bg.stats.chessdone', {});
+  if (done[code]) return;
+  if (change((p) => { p.chess[code] = res; })) { done[code] = res; store.set('bg.stats.chessdone', done); }
+}
+
+// A game against BradBot (or pass-and-play) ended.
+const recordBotGame = (won) => change((p) => { p.plays.Chess = (p.plays.Chess || 0) + 1; if (won) p.botWins += 1; });
+
+// Add what's pending to a player's stats object (the file's contents, or a copy for showing early).
+function apply(file, p) {
+  const s = structuredClone(file && typeof file === 'object' ? file : {});
+  s.plays = s.plays && typeof s.plays === 'object' ? s.plays : {};
+  s.chess = { wins: 0, losses: 0, draws: 0, botWins: 0, games: {}, ...(s.chess || {}) };
+  s.streak = { current: 0, longest: 0, last: '', ...(s.streak || {}) };
+  for (const [id, n] of Object.entries(p.plays)) s.plays[id] = (+s.plays[id] || 0) + n;
+  for (const [code, res] of Object.entries(p.chess)) {
+    if (s.chess.games[code]) continue;
+    s.chess.games[code] = res;
+    s.chess[res === 'w' ? 'wins' : res === 'l' ? 'losses' : 'draws'] += 1;
+    s.plays.Chess = (+s.plays.Chess || 0) + 1;
+  }
+  s.chess.botWins += p.botWins;
+  for (const d of [...p.days].sort()) {
+    if (s.streak.last && d <= s.streak.last) continue;
+    s.streak.current = s.streak.last && d === nextDay(s.streak.last) ? s.streak.current + 1 : 1;
+    s.streak.last = d;
+    s.streak.longest = Math.max(s.streak.longest, s.streak.current);
+  }
+  s.total = Object.values(s.plays).reduce((a, n) => a + (+n || 0), 0);
+  return s;
+}
+
+// The streak still counts if the player played today or yesterday.
+const liveStreak = (s) => (s?.streak?.last && (s.streak.last === today() || nextDay(s.streak.last) === today()) ? s.streak.current : 0);
+
+function nameFor(pk, file) {
+  const shown = displayName(pk);
+  return cachedByPubkey(pk)?.username || (shown !== shortKey(pk) ? shown : '') || file?.name || shown;
+}
+
+let timer = 0, busy = false;
+function schedule(ms) { clearTimeout(timer); timer = setTimeout(flush, ms); }
+
+async function flush() {
+  const pk = session.pubkey, token = siteToken();
+  if (!pk || !token || busy) return;
+  const p = pendingFor(pk);
+  if (!Object.keys(p.plays).length && !Object.keys(p.chess).length && !p.botWins && !p.days.length) return;
+  busy = true;
+  try {
+    const name = nameFor(pk);
+    await updateJsonFile(token, `${STATS_DIR}/${pk}.json`, (file) => ({ ...apply(file, p), name, updated: new Date().toISOString() }), `Scores for ${name}`);
+    // Only remove what was just saved; anything recorded meanwhile stays pending.
+    const now = pendingFor(pk);
+    for (const [id, n] of Object.entries(p.plays)) { now.plays[id] -= n; if (now.plays[id] <= 0) delete now.plays[id]; }
+    for (const code of Object.keys(p.chess)) delete now.chess[code];
+    now.botWins = Math.max(0, now.botWins - p.botWins);
+    now.days = now.days.filter((d) => !p.days.includes(d));
+    store.set(pkey(pk), now);
+    statsChanged.emit();
+  } catch { schedule(60000); } // offline or GitHub busy: try again in a minute
+  busy = false;
+}
+
+// Save anything left over from last time, and when the tab is hidden.
+setTimeout(flush, 5000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
+
+return { statsChanged, today, pendingFor, recordPlay, recordChess, recordBotGame, apply, liveStreak, nameFor, flush };
+})();
+
 // ── pages/chat.js ──
 const __m_pages_chat = (() => {
 // Public chat rooms: NIP-28 channel messages (kind 42) tagged with a fixed room id.
@@ -2488,6 +2719,7 @@ const { pool, nip19 } = __m_nostr;
 const { session, publishEvent } = __m_auth;
 const { avatar, nameTag, displayName, remember } = __m_profiles;
 const { parsePubkey } = __m_people;
+const { recordChess, recordBotGame } = __m_stats;
 const { sendDM, thread, inboxChanged, personPicker, bubble } = __m_pages_dms;
 const { $, $$, esc, toast, randomCode, now, modal, confirmBox, copyText, store, isHex64, timeAgo } = __m_util;
 
@@ -2907,6 +3139,7 @@ function onlineGame(el, code) {
       } else status = 'Waiting for the players to start. You are spectating.';
     } else if (result) {
       status = result.winner ? `${result.text} ${result.winner === me ? 'You win!' : myColor ? 'You lost.' : `${displayName(result.winner)} wins.`}` : result.text;
+      if (myColor) recordChess(code, !result.winner ? 'd' : result.winner === me ? 'w' : 'l');
       if (myColor) actions = '<button class="btn primary" data-act="rematch">Rematch</button>';
     } else {
       const turnPk = g.turn() === 'w' ? W : B;
@@ -3047,6 +3280,11 @@ function offlineGame(el, mode) {
     $('#moves', el).scrollTop = 1e6;
     board.draw();
     store.set(key, g.pgn());
+    // A finished game counts once for the leaderboards (the same finished game reloaded or redrawn doesn't).
+    if (g.isGameOver() && store.get(key + '.counted') !== g.pgn()) {
+      store.set(key + '.counted', g.pgn());
+      recordBotGame(mode === 'bot' && g.isCheckmate() && g.turn() === 'b');
+    }
   }
   $('#newG', el).onclick = () => { g.reset(); board.deselect(); update(); };
   $('#undo', el).onclick = () => { if (thinking) return; g.undo(); if (mode === 'bot' && g.turn() === 'b') g.undo(); board.deselect(); update(); };
@@ -3093,6 +3331,7 @@ const __m_pages_games = (() => {
 const { GAMES_DIR, THUMBS_DIR, BRADGPT_DIR } = __m_config;
 const { getGames, getGameHtml, blobUrl, repoUrl } = __m_github;
 const { $, esc, toast, store } = __m_util;
+const { recordPlay } = __m_stats;
 
 // The two tabs that list files from the repo. Same player for both; each has its own folder,
 // page and play links (#/play/<Name> and #/bradgpt/<Name>).
@@ -3256,7 +3495,7 @@ function renderPlay(el, name, which = 'games') {
   };
   // A game that crashes (usually out of memory on a weak laptop) goes black and silent with no
   // error. The game's page says "alive" every 2 s; if that stops for 20 s while you're watching, say so.
-  let alive = 0, dead = null;
+  let alive = 0, dead = null, playId = null, counted = false;
   const onVis = () => { if (!document.hidden && alive) alive = Date.now(); }; // hidden tabs pause timers
   document.addEventListener('visibilitychange', onVis);
   const watchdog = setInterval(() => {
@@ -3281,7 +3520,13 @@ function renderPlay(el, name, which = 'games') {
   document.addEventListener('fullscreenchange', onFs);
   const onMsg = (e) => {
     if (!frame || e.source !== frame.contentWindow || !e.data) return;
-    if (e.data.bgAlive) { alive = Date.now(); if (dead) { dead.remove(); dead = null; } return; }
+    if (e.data.bgAlive) {
+      alive = Date.now();
+      if (dead) { dead.remove(); dead = null; }
+      // Counts as one play once the game is actually running (Restart doesn't count again).
+      if (!counted && playId) { counted = true; recordPlay(playId); }
+      return;
+    }
     if (e.data.bgSize && typeof e.data.bgSize === 'object') { size = e.data.bgSize; fit(); return; }
     if (typeof e.data.bgSave !== 'object') return;
     const clean = {};
@@ -3318,6 +3563,7 @@ if(s.length<=MAX)try{localStorage.setItem(K,s)}catch(x){}});f.focus();})();<\/sc
     }
     $('#src', el).href = blobUrl(game.path);
     saveKey = 'bg.save.' + S.save + game.name; // BradGPT/ saves kept apart from a Games/ file with the same name
+    playId = `${S.dir}/${game.name}`;
     big = (game.size || 0) > 4 * 1048576;
     stage.innerHTML = `<div class="stage-msg"><span class="spinner"></span><span id="prog">Loading ${esc(name)}…</span></div>`;
     const prog = $('#prog', stage);
@@ -3942,6 +4188,140 @@ function render(el) {
 return { render };
 })();
 
+// ── pages/leaderboards.js ──
+const __m_pages_leaderboards = (() => {
+// Leaderboards: chess, most times played and longest daily streak, from the Stats/ files in the repo.
+const { STATS_DIR, BRADGPT_DIR } = __m_config;
+const { getAllStats } = __m_github;
+const { siteToken } = __m_sitekey;
+const { session } = __m_auth;
+const { avatar } = __m_profiles;
+const { loadRegistry } = __m_registry;
+const { apply, pendingFor, liveStreak, nameFor, statsChanged } = __m_stats;
+const { $, esc } = __m_util;
+
+const BOARDS = {
+  chess: { label: 'Chess', blurb: 'Online wins against other players. Ties go to fewer losses.' },
+  plays: { label: 'Most played', blurb: 'How many times each player started a game.' },
+  streak: { label: 'Longest streak', blurb: 'The most days in a row each player played any game, chess included.' },
+};
+const ICON = {
+  chess: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 20h6m-7 0h8l-1-4H9zm1-4 1-6H9.5l1-2.5L9 6V4h6v2l-1.5 1.5 1 2.5H13l1 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>',
+  plays: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="11" rx="4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 11v3m-1.5-1.5h3M15 12h.01M17 14h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+  streak: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21c-3.9 0-6.5-2.6-6.5-6 0-3.4 2.5-5.2 3.5-8 1.2 1.5 1.6 2.8 1.5 4 1.6-1.2 3-3.6 2.8-7C17 6.4 18.5 10.4 18.5 15c0 3.4-2.6 6-6.5 6z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>',
+};
+
+// "Games/Snow Rider" → "Snow Rider"; BradGPT ones get a tag so same-named files stay apart.
+const gameLabel = (id) => (id === 'Chess' ? 'Chess' : id.startsWith(BRADGPT_DIR + '/') ? `${id.slice(BRADGPT_DIR.length + 1)} (BradGPT)` : id.replace(/^[^/]+\//, ''));
+const n = (v) => (+v || 0).toLocaleString();
+
+function render(el, which = 'chess') {
+  if (!BOARDS[which]) which = 'chess';
+  const me = session.pubkey;
+  el.innerHTML = `
+  <section class="band">
+    <div class="page-head">
+      <h1>Leaderboards</h1>
+      <p class="lead">${esc(BOARDS[which].blurb)}</p>
+    </div>
+    <nav class="seg lb-tabs" aria-label="Leaderboard">
+      ${Object.entries(BOARDS).map(([k, b]) => `<a href="#/leaderboards/${k}" class="${k === which ? 'on' : ''}" ${k === which ? 'aria-current="page"' : ''}>${ICON[k]}<span>${esc(b.label)}</span></a>`).join('')}
+    </nav>
+    <div id="lbTools"></div>
+    <div class="panel lb-panel" id="lb"><p class="muted">Loading scores…</p></div>
+    <p class="muted small lb-note">${!me ? '<a href="#/signin" data-return>Sign in</a> to get on the leaderboards. Only games played while signed in count.'
+    : !siteToken() ? "Your scores are kept on this device until the site owner adds the site key, then they're saved to GitHub."
+      : `Your scores are saved to the ${esc(STATS_DIR)} folder on GitHub a few seconds after each game.`}</p>
+  </section>`;
+
+  let players = [], game = '';
+  const draw = () => {
+    const box = $('#lb', el);
+    if (!box) return;
+    const rows = buildRows(players, which, game);
+    if (which === 'plays') drawGamePicker();
+    if (!rows.length) {
+      box.innerHTML = `<div class="lb-empty"><h2>No scores yet</h2><p class="muted">${which === 'chess' ? 'Finish an online chess game to get on this board.' : 'Play a game while signed in to get on this board.'}</p>
+        <a class="btn" href="${which === 'chess' ? '#/chess' : '#/games'}">${which === 'chess' ? 'Play chess' : 'Browse games'}</a></div>`;
+      return;
+    }
+    box.innerHTML = `<table class="lb"><thead><tr><th class="rk">#</th><th>Player</th>${rows.head.map((h) => `<th class="num">${h}</th>`).join('')}</tr></thead><tbody>
+      ${rows.map((r, i) => `<tr class="${r.pk === me ? 'me' : ''}">
+        <td class="rk"><span class="rank r${i + 1}">${i + 1}</span></td>
+        <td><button class="lb-who" data-profile="${esc(r.pk)}">${avatar(r.pk, 34)}<span><b>${esc(r.name)}${r.pk === me ? ' <small>(you)</small>' : ''}</b>${r.sub ? `<small>${esc(r.sub)}</small>` : ''}</span></button></td>
+        ${r.cells.map((c, j) => `<td class="num ${j === 0 ? 'main' : ''}">${c}</td>`).join('')}</tr>`).join('')}
+    </tbody></table>`;
+  };
+  // "Most played": all games together, or one game.
+  const drawGamePicker = () => {
+    const tools = $('#lbTools', el);
+    const ids = [...new Set(players.flatMap((p) => Object.keys(p.s.plays || {})))].sort((a, b) => gameLabel(a).localeCompare(gameLabel(b)));
+    const key = ids.join('|');
+    if (tools.dataset.k === key) return;
+    tools.dataset.k = key;
+    tools.innerHTML = `<label class="lb-pick">Game <select id="lbGame"><option value="">All games</option>${ids.map((id) => `<option value="${esc(id)}" ${id === game ? 'selected' : ''}>${esc(gameLabel(id))}</option>`).join('')}</select></label>`;
+    $('#lbGame', el).onchange = (e) => { game = e.target.value; draw(); };
+  };
+
+  const load = async (force = false) => {
+    try {
+      const [list] = await Promise.all([getAllStats(force), loadRegistry().catch(() => [])]);
+      players = list.map(({ pubkey, data }) => ({ pk: pubkey, file: data, s: data }));
+      mergeMine();
+      draw();
+    } catch (ex) {
+      $('#lb', el).innerHTML = `<p class="muted">Couldn't load the scores: ${esc(ex.message)}</p><button class="btn sm" id="lbAgain">Try again</button>`;
+      $('#lbAgain', el).onclick = () => load(true);
+    }
+  };
+  // Your own row includes scores not saved to GitHub yet, so it updates right after a game.
+  const mergeMine = () => {
+    if (!me) return;
+    let mine = players.find((p) => p.pk === me);
+    if (!mine) { mine = { pk: me, file: null }; players.push(mine); }
+    mine.s = apply(mine.file, pendingFor(me));
+  };
+  const off = statsChanged.on(() => { mergeMine(); draw(); });
+  load();
+  return off;
+}
+
+function buildRows(players, which, game) {
+  let rows = [];
+  const named = (p) => nameFor(p.pk, p.file);
+  if (which === 'chess') {
+    rows = players.map((p) => {
+      const c = p.s.chess || {}, w = +c.wins || 0, l = +c.losses || 0, d = +c.draws || 0, played = w + l + d;
+      return { pk: p.pk, name: named(p), w, l, d, played, bot: +c.botWins || 0,
+        sub: played ? `${played} game${played === 1 ? '' : 's'}` : 'No online games yet',
+        cells: [n(w), n(l), n(d), played ? Math.round((w / played) * 100) + '%' : '–', n(c.botWins)] };
+    }).filter((r) => r.played || r.bot)
+      .sort((a, b) => b.w - a.w || a.l - b.l || b.d - a.d || b.bot - a.bot || a.name.localeCompare(b.name));
+    rows.head = ['Wins', 'Losses', 'Draws', 'Win %', 'BradBot wins'];
+  } else if (which === 'plays') {
+    rows = players.map((p) => {
+      const plays = p.s.plays || {};
+      const count = game ? +plays[game] || 0 : Object.values(plays).reduce((a, v) => a + (+v || 0), 0);
+      const fav = Object.entries(plays).sort((a, b) => b[1] - a[1])[0];
+      const games = Object.keys(plays).length;
+      return { pk: p.pk, name: named(p), count, sub: game ? '' : fav ? `Favorite: ${gameLabel(fav[0])}` : '',
+        cells: game ? [n(count)] : [n(count), n(games)] };
+    }).filter((r) => r.count > 0).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+    rows.head = game ? ['Times played'] : ['Times played', 'Different games'];
+  } else {
+    rows = players.map((p) => {
+      const longest = +p.s.streak?.longest || 0, now = liveStreak(p.s);
+      return { pk: p.pk, name: named(p), longest, now, sub: now ? `On a ${now}-day streak now` : '',
+        cells: [`${n(longest)} day${longest === 1 ? '' : 's'}`, now ? `🔥&#xFE0E; ${n(now)}` : '–'] };
+    }).filter((r) => r.longest > 0).sort((a, b) => b.longest - a.longest || b.now - a.now || a.name.localeCompare(b.name));
+    rows.head = ['Longest streak', 'Current'];
+  }
+  return rows;
+}
+
+return { render };
+})();
+
 // ── app.js ──
 const { $, $$, esc } = __m_util;
 const { pool } = __m_nostr;
@@ -3955,6 +4335,8 @@ const dms = __m_pages_dms;
 const chess = __m_pages_chess;
 const account = __m_pages_account;
 const games = __m_pages_games;
+const leaderboards = __m_pages_leaderboards;
+const { flush: flushStats } = __m_stats;
 const { loadRegistry } = __m_registry;
 const signin = __m_pages_signin;
 
@@ -3969,6 +4351,7 @@ const routes = [
   [/^chess(?:\/([A-Za-z0-9]{3,8}))?$/, (el, m) => chess.render(el, m[1])],
   [/^chat(?:\/([a-z]+))?$/, (el, m) => chat.render(el, m[1])],
   [/^dms(?:\/(\w+))?$/, (el, m) => dms.render(el, m[1])],
+  [/^leaderboards(?:\/(\w+))?$/, (el, m) => leaderboards.render(el, m[1])],
   [/^account$/, (el) => account.render(el)],
   [/^signin$/, (el) => signin.render(el)],
 ];
@@ -4050,6 +4433,7 @@ authChanged.on(() => {
   chess.startChessWatcher();
   drawBadge();
   route();
+  setTimeout(flushStats, 3000); // save scores left over from last time
 });
 dms.inboxChanged.on(drawBadge);
 pool.status.on(drawRelays);
