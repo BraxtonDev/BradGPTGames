@@ -1,245 +1,119 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Clicker Empire</title>
+<title>Star Forge Clicker</title>
 <style>
-  * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; background: #1b1f2a; color: #e8ecf5; font-family: system-ui, sans-serif; }
-  .wrap { display: grid; grid-template-columns: 300px 1fr 380px; gap: 16px; height: 100%; padding: 16px; }
-  .panel { background: #252b3a; border-radius: 14px; padding: 14px; overflow: auto; }
-  h2 { margin: 4px 0 10px; font-size: 18px; color: #9fb3d9; }
-  #count { font-size: 44px; font-weight: 800; text-align: center; margin: 10px 0; font-variant-numeric: tabular-nums; }
-  #stats { text-align: center; color: #9fb3d9; font-size: 15px; line-height: 1.6; }
-  #clicker { display: block; margin: 30px auto; width: 210px; height: 210px; border-radius: 50%; border: 0; background: radial-gradient(circle at 35% 30%, #ffe27a, #f0a500 60%, #b76e00); box-shadow: 0 10px 0 #7a4a00, 0 18px 30px rgba(0,0,0,.4); font-size: 54px; cursor: pointer; transition: transform .05s; color: #3a2400; }
-  #clicker:active { transform: translateY(6px); box-shadow: 0 4px 0 #7a4a00, 0 8px 16px rgba(0,0,0,.4); }
-  .floaty { position: fixed; pointer-events: none; font-weight: 800; color: #ffe27a; animation: up .8s ease-out forwards; }
-  @keyframes up { to { transform: translateY(-60px); opacity: 0; } }
-  .item { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px; border-radius: 10px; background: #1d2230; margin-bottom: 8px; }
-  .item small { display: block; color: #8fa0c4; margin-top: 2px; }
-  .item button { background: #3ddc84; border: 0; border-radius: 8px; padding: 8px 12px; font-weight: 700; cursor: pointer; white-space: nowrap; color: #042; }
-  .item button:disabled { background: #444b5e; color: #888; cursor: default; }
-  .tabs { display: flex; gap: 6px; margin-bottom: 10px; }
-  .tabs button { flex: 1; padding: 8px; border: 0; border-radius: 8px; background: #1d2230; color: #cdd6ea; cursor: pointer; font-weight: 600; }
-  .tabs button.on { background: #5b8cff; color: #fff; }
-  #reset { margin-top: 10px; width: 100%; padding: 8px; border: 0; border-radius: 8px; background: #5a2a2a; color: #fdd; cursor: pointer; }
-  @media (max-width: 900px) { .wrap { grid-template-columns: 1fr; } }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:radial-gradient(circle at 30% 30%,#2a2f6b,#0c0e24 70%) fixed;color:#fff;font:15px system-ui,sans-serif;min-height:100vh;user-select:none}
+  a{position:fixed;top:10px;left:12px;color:#b9c2ff;text-decoration:none}
+  main{display:flex;flex-wrap:wrap;gap:24px;justify-content:center;align-items:flex-start;padding:44px 16px}
+  section{width:min(100%,360px);text-align:center}
+  h1{font-size:40px}
+  #rate{color:#b9c2ff;margin-bottom:12px}
+  #star{width:240px;height:240px;border:0;background:none;cursor:pointer;touch-action:manipulation;transition:transform .08s;filter:drop-shadow(0 0 30px #ffc83d88)}
+  #star:active{transform:scale(.93)}
+  .float{position:fixed;pointer-events:none;font-weight:800;color:#ffd766;animation:up .8s forwards}
+  @keyframes up{to{transform:translateY(-70px);opacity:0}}
+  h2{font-size:14px;text-transform:uppercase;letter-spacing:1px;color:#b9c2ff;margin:8px 0}
+  .item{width:100%;display:flex;justify-content:space-between;gap:10px;align-items:center;text-align:left;background:#ffffff14;border:1px solid #ffffff22;border-radius:10px;color:#fff;font:inherit;padding:10px 12px;margin-bottom:7px;cursor:pointer}
+  .item:disabled{opacity:.4;cursor:default}
+  .item small{display:block;color:#b9c2ff}
+  #reset{margin-top:14px;background:none;border:0;color:#8089c0;cursor:pointer}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <div class="panel">
-    <h2>Stats</h2>
-    <div id="count">0</div>
-    <div id="stats"></div>
-    <button id="clicker" title="Click!">$</button>
-    <button id="reset">Reset save</button>
-  </div>
-
-  <div class="panel">
-    <h2>Upgrades</h2>
-    <div class="tabs">
-      <button id="tabClick" class="on">Click power</button>
-      <button id="tabAuto">Automation</button>
-      <button id="tabSpecial">Special</button>
-    </div>
-    <div id="list"></div>
-  </div>
-
-  <div class="panel">
-    <h2>Achievements</h2>
-    <div id="achv"></div>
-  </div>
-</div>
-
+<a href="index.html">&#8592; Games</a>
+<main>
+  <section>
+    <h1 id="total">0</h1>
+    <div id="rate"></div>
+    <button id="star" aria-label="Forge stardust">
+      <svg viewBox="0 0 100 100"><path fill="#ffd766" stroke="#ff9f43" stroke-width="3" stroke-linejoin="round" d="M50 4l13 29 32 3-24 22 7 32-28-17-28 17 7-32L5 36l32-3z"/><circle cx="41" cy="48" r="4" fill="#3a2a10"/><circle cx="59" cy="48" r="4" fill="#3a2a10"/><path d="M40 58q10 10 20 0" fill="none" stroke="#3a2a10" stroke-width="3.5" stroke-linecap="round"/></svg>
+    </button>
+  </section>
+  <section>
+    <h2>Upgrades</h2><div id="ups"></div>
+    <h2>Helpers</h2><div id="shop"></div>
+    <button id="reset">Reset progress</button>
+  </section>
+</main>
 <script>
-// ---------- Upgrade definitions ----------
-// type "click": adds to money per click. type "auto": adds money per second.
-// type "mult": multiplies all income (click and auto).
+const $ = id => document.getElementById(id);
+const HELPERS = [
+  ['Firefly', 15, .2], ['Comet net', 100, 1.5], ['Moon mine', 1100, 9],
+  ['Nebula farm', 12000, 55], ['Pulsar mill', 130000, 320], ['Galaxy engine', 1500000, 2000]
+];
 const UPGRADES = [
-  { id: 'c1', tab: 'click', name: 'Sharper Fingers', desc: '+1 per click', cost: 15, growth: 1.15, type: 'click', value: 1 },
-  { id: 'c2', tab: 'click', name: 'Gloves', desc: '+5 per click', cost: 120, growth: 1.18, type: 'click', value: 5 },
-  { id: 'c3', tab: 'click', name: 'Mouse Macro', desc: '+25 per click', cost: 900, growth: 1.2, type: 'click', value: 25 },
-  { id: 'c4', tab: 'click', name: 'Golden Thumb', desc: '+150 per click', cost: 7000, growth: 1.22, type: 'click', value: 150 },
-  { id: 'c5', tab: 'click', name: 'Cosmic Tap', desc: '+1,200 per click', cost: 65000, growth: 1.25, type: 'click', value: 1200 },
-
-  { id: 'a1', tab: 'auto', name: 'Intern', desc: '+1 per second', cost: 60, growth: 1.15, type: 'auto', value: 1 },
-  { id: 'a2', tab: 'auto', name: 'Lemonade Stand', desc: '+6 per second', cost: 400, growth: 1.16, type: 'auto', value: 6 },
-  { id: 'a3', tab: 'auto', name: 'Print Shop', desc: '+40 per second', cost: 2500, growth: 1.17, type: 'auto', value: 40 },
-  { id: 'a4', tab: 'auto', name: 'Factory', desc: '+250 per second', cost: 18000, growth: 1.18, type: 'auto', value: 250 },
-  { id: 'a5', tab: 'auto', name: 'Bank', desc: '+1,800 per second', cost: 130000, growth: 1.19, type: 'auto', value: 1800 },
-  { id: 'a6', tab: 'auto', name: 'Moon Mine', desc: '+12,000 per second', cost: 1e6, growth: 1.2, type: 'auto', value: 12000 },
-
-  { id: 'm1', tab: 'special', name: 'Coffee', desc: 'x1.25 all income', cost: 500, growth: 1, max: 1, type: 'mult', value: 1.25 },
-  { id: 'm2', tab: 'special', name: 'Marketing', desc: 'x1.5 all income', cost: 5000, growth: 1, max: 1, type: 'mult', value: 1.5 },
-  { id: 'm3', tab: 'special', name: 'Franchise', desc: 'x2 all income', cost: 60000, growth: 1, max: 1, type: 'mult', value: 2 },
-  { id: 'm4', tab: 'special', name: 'Monopoly', desc: 'x3 all income', cost: 800000, growth: 1, max: 1, type: 'mult', value: 3 },
-  { id: 'm5', tab: 'special', name: 'Time Warp', desc: 'x5 all income', cost: 1e7, growth: 1, max: 1, type: 'mult', value: 5 },
+  ['Heavy hammer', 100, 'Clicks x2'], ['Twin anvils', 1000, 'Clicks x2'], ['Star bellows', 10000, 'Clicks x3'],
+  ['Stellar spark', 50000, 'Clicks add 2% of production'], ['Constellation', 500000, 'Helpers x2']
 ];
+const fresh = () => ({dust:0, owned:HELPERS.map(() => 0), ups:UPGRADES.map(() => false), time:Date.now()});
+let s = fresh();
+try { Object.assign(s, JSON.parse(localStorage.getItem('forge.save'))); } catch {}
 
-const ACHIEVEMENTS = [
-  { name: 'First dollar', test: s => s.total >= 1 },
-  { name: 'Clicked 100 times', test: s => s.clicks >= 100 },
-  { name: 'Clicked 1,000 times', test: s => s.clicks >= 1000 },
-  { name: 'Earned 10,000', test: s => s.total >= 1e4 },
-  { name: 'Earned 1,000,000', test: s => s.total >= 1e6 },
-  { name: 'Earned 1,000,000,000', test: s => s.total >= 1e9 },
-  { name: 'Own 10 upgrades', test: s => Object.values(s.owned).reduce((a, b) => a + b, 0) >= 10 },
-];
-
-// ---------- State ----------
-const SAVE_KEY = 'clickerEmpireSave';
-let state = { money: 0, total: 0, clicks: 0, owned: {} };
-let tab = 'click';
-
-function load() {
-  try {
-    const s = JSON.parse(localStorage.getItem(SAVE_KEY));
-    if (s) state = Object.assign(state, s);
-  } catch (e) {}
-}
-function save() { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); }
-
-const fmt = n => {
-  if (n < 1000) return Math.floor(n).toLocaleString();
-  const units = ['K', 'M', 'B', 'T', 'Qa', 'Qi'];
-  let i = -1;
-  while (n >= 1000 && i < units.length - 1) { n /= 1000; i++; }
-  return n.toFixed(n < 10 ? 2 : 1) + units[i];
-};
-
-function costOf(u) {
-  const n = state.owned[u.id] || 0;
-  return Math.floor(u.cost * Math.pow(u.growth, n));
+const perSec = () => HELPERS.reduce((n, h, i) => n + h[2] * s.owned[i], 0) * (s.ups[4] ? 2 : 1);
+const perClick = () => (s.ups[0] ? 2 : 1) * (s.ups[1] ? 2 : 1) * (s.ups[2] ? 3 : 1) + (s.ups[3] ? perSec() * .02 : 0);
+const price = i => Math.ceil(HELPERS[i][1] * 1.15 ** s.owned[i]);
+function fmt(n) {
+  if (n < 1000) return (Math.floor(n * 10) / 10).toString();
+  const u = ['K','M','B','T','Qa','Qi']; let i = -1;
+  while (n >= 1000 && i < u.length - 1) { n /= 1000; i++; }
+  return n.toFixed(2) + u[i];
 }
 
-function multiplier() {
-  let m = 1;
-  for (const u of UPGRADES) if (u.type === 'mult' && state.owned[u.id]) m *= u.value;
-  return m;
+function item(parent, onclick) {
+  const b = document.createElement('button');
+  b.className = 'item'; b.onclick = onclick; parent.append(b); return b;
 }
-function clickValue() {
-  let v = 1;
-  for (const u of UPGRADES) if (u.type === 'click') v += u.value * (state.owned[u.id] || 0);
-  return v * multiplier();
-}
-function autoValue() {
-  let v = 0;
-  for (const u of UPGRADES) if (u.type === 'auto') v += u.value * (state.owned[u.id] || 0);
-  return v * multiplier();
-}
+const shopButtons = HELPERS.map((h, i) => item($('shop'), () => {
+  const cost = price(i);
+  if (s.dust >= cost) { s.dust -= cost; s.owned[i]++; render(); save(); }
+}));
+const upButtons = UPGRADES.map((u, i) => item($('ups'), () => {
+  if (!s.ups[i] && s.dust >= u[1]) { s.dust -= u[1]; s.ups[i] = true; render(); save(); }
+}));
 
-// ---------- Actions ----------
-function earn(amount) {
-  state.money += amount;
-  state.total += amount;
-}
-
-document.getElementById('clicker').addEventListener('click', e => {
-  const v = clickValue();
-  earn(v);
-  state.clicks++;
-  const r = e.currentTarget.getBoundingClientRect();
-  floaty(`+${fmt(v)}`, e.clientX || r.left + r.width / 2, e.clientY || r.top);
-  render();
-});
-
-function floaty(text, x, y) {
-  const el = document.createElement('div');
-  el.className = 'floaty';
-  el.textContent = text;
-  el.style.left = (x - 20) + 'px';
-  el.style.top = (y - 20) + 'px';
-  document.body.appendChild(el);
-  setTimeout(() => el.remove(), 800);
-}
-
-function buy(u) {
-  const c = costOf(u);
-  if (state.money < c) return;
-  if (u.max && state.owned[u.id]) return;
-  state.money -= c;
-  state.owned[u.id] = (state.owned[u.id] || 0) + 1;
-  render();
-}
-
-// ---------- Rendering ----------
-function renderUpgrades() {
-  const list = document.getElementById('list');
-  list.innerHTML = '';
-  for (const u of UPGRADES.filter(x => x.tab === tab)) {
-    const owned = state.owned[u.id] || 0;
-    const maxed = u.max && owned >= 1;
-    const c = costOf(u);
-    const div = document.createElement('div');
-    div.className = 'item';
-    div.innerHTML = `<div>${u.name} ${u.max ? '' : `<b>x${owned}</b>`}<small>${u.desc}</small></div>`;
-    const btn = document.createElement('button');
-    btn.textContent = maxed ? 'Owned' : fmt(c);
-    btn.disabled = maxed || state.money < c;
-    btn.onclick = () => buy(u);
-    div.appendChild(btn);
-    list.appendChild(div);
-  }
-}
-
-function renderStats() {
-  document.getElementById('count').textContent = fmt(state.money);
-  document.getElementById('stats').innerHTML =
-    `Per click: <b>${fmt(clickValue())}</b><br>` +
-    `Per second: <b>${fmt(autoValue())}</b><br>` +
-    `Total earned: <b>${fmt(state.total)}</b><br>` +
-    `Clicks: <b>${fmt(state.clicks)}</b>`;
-}
-
-function renderAchievements() {
-  document.getElementById('achv').innerHTML = ACHIEVEMENTS.map(a =>
-    `<div class="item" style="opacity:${a.test(state) ? 1 : .45}">${a.test(state) ? '🏆' : '🔒'} ${a.name}</div>`
-  ).join('');
-}
-
+function html(el, value) { if (el._v !== value) el.innerHTML = el._v = value; }
 function render() {
-  renderStats();
-  renderUpgrades();
-  renderAchievements();
-}
-
-// tabs
-for (const t of ['click', 'auto', 'special']) {
-  const id = 'tab' + t[0].toUpperCase() + t.slice(1);
-  document.getElementById(id).addEventListener('click', () => {
-    tab = t;
-    for (const x of ['click', 'auto', 'special']) {
-      document.getElementById('tab' + x[0].toUpperCase() + x.slice(1)).classList.toggle('on', x === t);
-    }
-    render();
+  html($('total'), fmt(Math.floor(s.dust)));
+  html($('rate'), `stardust &middot; ${fmt(perSec())}/sec &middot; ${fmt(perClick())}/click`);
+  HELPERS.forEach((h, i) => {
+    const b = shopButtons[i];
+    html(b, `<span>${h[0]}<small>+${fmt(h[2])}/sec &middot; ${fmt(price(i))}</small></span><b>${s.owned[i]}</b>`);
+    b.disabled = s.dust < price(i);
+  });
+  UPGRADES.forEach((u, i) => {
+    const b = upButtons[i];
+    html(b, `<span>${u[0]}<small>${u[2]}</small></span><b>${s.ups[i] ? '✓' : fmt(u[1])}</b>`);
+    b.disabled = s.ups[i] || s.dust < u[1];
   });
 }
+function save() { s.time = Date.now(); localStorage.setItem('forge.save', JSON.stringify(s)); }
 
-document.getElementById('reset').addEventListener('click', () => {
-  if (!confirm('Erase your save and start over?')) return;
-  state = { money: 0, total: 0, clicks: 0, owned: {} };
-  save();
+$('star').onclick = e => {
+  const n = perClick(); s.dust += n;
+  const f = document.createElement('div'), r = $('star').getBoundingClientRect();
+  f.className = 'float'; f.textContent = '+' + fmt(n);
+  f.style.left = (e.clientX || r.left + r.width / 2) + 'px';
+  f.style.top = (e.clientY || r.top + r.height / 2) - 20 + 'px';
+  document.body.append(f); setTimeout(() => f.remove(), 800);
   render();
-});
+};
+$('reset').onclick = () => { if (confirm('Erase your forge and start over?')) { s = fresh(); save(); render(); } };
 
-// ---------- Loop ----------
-load();
-render();
-let lastTick = performance.now();
-let saveTimer = 0;
-setInterval(() => {
-  const now = performance.now();
-  const dt = (now - lastTick) / 1000;
-  lastTick = now;
-  const gain = autoValue() * dt;
-  if (gain > 0) earn(gain);
-  saveTimer += dt;
-  if (saveTimer > 5) { save(); saveTimer = 0; }
-  render();
-}, 100);
-addEventListener('beforeunload', save);
+// production uses real elapsed time, so background tabs and time away count (capped at 8 h)
+let last = s.time;
+function tick() {
+  const now = Date.now();
+  s.dust += perSec() * Math.min(Math.max(now - last, 0) / 1000, 28800);
+  last = now; render();
+}
+setInterval(tick, 100);
+setInterval(save, 3000);
+addEventListener('pagehide', save);
+tick();
 </script>
 </body>
 </html>
