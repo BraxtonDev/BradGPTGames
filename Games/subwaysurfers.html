@@ -1,29 +1,51 @@
 
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>Subway Surfers</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Game</title>
 <style>
-* { margin: 0; padding: 0; }
-html, body, iframe {
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #000;
+}
+iframe {
+    display: block;
     width: 100%;
     height: 100%;
     border: none;
-    overflow: hidden;
+    background: #000;
 }
 </style>
 </head>
 <body>
 
-<iframe id="player" allow="autoplay; fullscreen; gamepad"></iframe>
+<iframe
+    id="game"
+    title="Game"
+    allow="autoplay; fullscreen; gamepad"
+    allowfullscreen>
+</iframe>
 
 <script>
-const RAW_URL = "https://raw.githubusercontent.com/Cra-Z-Gaming/VUSL/refs/heads/main/HTML_Games/subwaysurfershavana.html";
+const GAME_URL =
+"https://raw.githubusercontent.com/Cra-Z-Gaming/VUSL/refs/heads/main/HTML_Games/subwaysurfershavana.html";
 
-async function launch() {
+const frame = document.getElementById("game");
+
+async function loadGame() {
     try {
-        const response = await fetch(RAW_URL);
+        const response = await fetch(GAME_URL, {
+            cache: "no-store"
+        });
 
         if (!response.ok) {
             throw new Error("HTTP " + response.status);
@@ -31,27 +53,38 @@ async function launch() {
 
         let html = await response.text();
 
-        const base = '<base href="' +
-            RAW_URL.substring(0, RAW_URL.lastIndexOf("/") + 1) +
-            '">';
+        const base = new URL(".", GAME_URL).href;
 
         if (/<head[^>]*>/i.test(html)) {
-            html = html.replace(/<head[^>]*>/i, match => match + base);
+            html = html.replace(
+                /<head[^>]*>/i,
+                match => match +
+                '<base href="' + base + '">'
+            );
         } else {
-            html = base + html;
+            html = '<head><base href="' +
+                base + '"></head>' + html;
         }
 
-        document.getElementById("player").srcdoc = html;
+        frame.srcdoc = html;
 
     } catch (error) {
-        document.body.innerHTML =
-            "<pre style='padding:20px;color:red'>" +
-            "Failed to load GitHub HTML: " + error.message +
-            "</pre>";
+        document.body.innerHTML = `
+            <div style="color:white;background:#111;height:100vh;
+            display:grid;place-content:center;text-align:center;
+            font-family:Arial;padding:20px">
+                <h2>Game failed to load</h2>
+                <p>${error.message}</p>
+                <button onclick="location.reload()"
+                style="padding:12px;margin-top:20px;cursor:pointer">
+                Retry
+                </button>
+            </div>
+        `;
     }
 }
 
-launch();
+loadGame();
 </script>
 
 </body>
