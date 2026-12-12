@@ -1,0 +1,34 @@
+{
+  "plays": {
+    "Games/sandboxels": 2,
+    "Games/flappy": 1,
+    "Games/wartheknights": 1,
+    "BradGPT/bradstagram": 4,
+    "BradGPT/BradCraft Remastered": 1,
+    "Games/snowballio": 1,
+    "Games/escape road": 1,
+    "Games/baldis basics": 1,
+    "Games/crazycattle3D": 1,
+    "Games/tower stack": 1,
+    "Games/bitlife": 1,
+    "Games/monkeymart": 1,
+    "Games/geometrydash": 1,
+    "Games/subwaysurfers": 1,
+    "Games/snowrider": 1
+  },
+  "chess": {
+    "wins": 0,
+    "losses": 0,
+    "draws": 0,
+    "botWins": 0,
+    "games": {}
+  },
+  "streak": {
+    "current": 1,
+    "longest": 1,
+    "last": "2026-12-12"
+  },
+  "total": 19,
+  "name": "BradGPT",
+  "updated": "2026-12-12T20:20:30.837Z"
+}
