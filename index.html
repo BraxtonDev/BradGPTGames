@@ -143,6 +143,7 @@ label > input, label > textarea, label > .row { margin-top: 7px; }
 .form .up-only { display: none; }
 .form.up .up-only { display: block; }
 .form.up .check.up-only { display: flex; }
+.form .up-only[hidden] { display: none; }
 .check { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
 .check input { width: 18px; min-height: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--accent); flex: none; }
 .row { display: flex; gap: 8px; align-items: center; }
@@ -262,7 +263,7 @@ main { flex: 1; width: 100%; }
 .stage { position: relative; height: max(420px, calc(100vh - 200px)); border-radius: 26px; overflow: hidden; background: #0a1633;
   box-shadow: 0 0 0 1px rgba(255,255,255,.9), 0 0 0 8px rgba(255,255,255,.35), var(--shadow); }
 .stage iframe { width: 100%; height: 100%; border: 0; display: block; background: #fff; }
-.stage:fullscreen { border-radius: 0; box-shadow: none; }
+.stage:fullscreen { border-radius: 0; box-shadow: none; background: #000; }
 .stage-msg { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; color: #fff; gap: 12px; padding: 24px; }
 .stage-msg > span.spinner { border-color: rgba(255,255,255,.25); border-top-color: #fff; margin-right: 10px; }
 .stage-msg h2 { color: #fff; }
@@ -596,6 +597,11 @@ const GITHUB_BRANCH = 'main';
 const GAMES_DIR = 'Games';            // Games/<Name>.html  → game called <Name>
 const THUMBS_DIR = 'GameThumbnails';  // GameThumbnails/<Name>.png|jpg|webp|gif|svg
 const USERS_FILE = 'Users/users.json';
+// ─── Site GitHub token (like Bradstagram) ───
+// Paste a fine-grained token between the quotes so sign-ups are written to Users/users.json:
+//   only the BradGPTGames repository, permission Contents: Read and write, nothing else.
+// Anyone who views this page's source can read it and edit the repo with it.
+const SITE_TOKEN = '';
 
 // Public address of the site (e.g. your GitHub Pages URL). Used for "Join" links in
 // chess invite DMs. Leave empty to use the current address when it's a web URL.
@@ -631,7 +637,7 @@ const ROOMS = [
   { id: 'dev', name: 'Dev & GitHub', blurb: 'Feature ideas, bugs and pull requests' },
 ];
 
-return { SITE_NAME, GITHUB_REPO, GITHUB_BRANCH, GAMES_DIR, THUMBS_DIR, USERS_FILE, SITE_URL, siteLink, DEFAULT_RELAYS, APP_TAG, KIND, ROOMS };
+return { SITE_NAME, GITHUB_REPO, GITHUB_BRANCH, GAMES_DIR, THUMBS_DIR, USERS_FILE, SITE_TOKEN, SITE_URL, siteLink, DEFAULT_RELAYS, APP_TAG, KIND, ROOMS };
 })();
 
 // ── util.js ──
@@ -1157,6 +1163,11 @@ const { GITHUB_REPO, GITHUB_BRANCH, GAMES_DIR, THUMBS_DIR, USERS_FILE } = __m_co
 
 const API = 'https://api.github.com';
 
+// With the site token set, reads use it too (5,000/hour instead of 60).
+let authToken = null;
+function setAuthToken(t) { authToken = t || null; }
+const headers = (tok = authToken) => ({ Accept: 'application/vnd.github+json', ...(tok ? { Authorization: `Bearer ${tok}` } : {}) });
+
 async function gh(path, ttl = 600) {
   const key = 'bg.gh.' + path;
   if (ttl > 0) {
@@ -1165,7 +1176,8 @@ async function gh(path, ttl = 600) {
       if (c && Date.now() - c.t < ttl * 1000) return c.v;
     } catch { /* no cache */ }
   }
-  const r = await fetch(API + path, { headers: { Accept: 'application/vnd.github+json' } });
+  let r = await fetch(API + path, { headers: headers() });
+  if (r.status === 401 && authToken) r = await fetch(API + path, { headers: headers(null) }); // token revoked: read anonymously
   if (!r.ok) {
     const e = new Error(r.status === 404 ? 'Not found on GitHub' : r.status === 403 ? 'GitHub rate limit reached, try again in a bit' : `GitHub error ${r.status}`);
     e.status = r.status;
@@ -1229,8 +1241,49 @@ async function getUsersFile(force = false) {
   try { const j = txt ? JSON.parse(txt) : []; return Array.isArray(j) ? j : []; } catch { return []; }
 }
 
-function registerIssueUrl(username, body) {
-  return `${repoUrl}/issues/new?title=${encodeURIComponent(`Register: ${username}`)}&body=${encodeURIComponent(body)}`;
+const b64ToText = (b64) => new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/\s/g, '')), (c) => c.charCodeAt(0)));
+function textToB64(s) {
+  const u8 = new TextEncoder().encode(s);
+  let bin = '';
+  for (let i = 0; i < u8.length; i += 0x8000) bin += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+async function apiError(r) {
+  const j = await r.json().catch(() => ({}));
+  const e = new Error(r.status === 401 ? 'The site’s GitHub token no longer works. The owner needs to put a new one in SITE_TOKEN.'
+    : r.status === 403 || r.status === 404 ? 'The site’s GitHub token can’t write to the repo (needs Contents: Read and write).'
+      : j.message || `GitHub error ${r.status}`);
+  e.status = r.status;
+  return e;
+}
+
+// Read users.json, change it with mutate(list) → newList, and commit it. If someone else
+// committed in between (sha conflict), start over with their version so nobody gets lost.
+async function updateUsersFile(token, mutate, message) {
+  const url = `${API}/repos/${GITHUB_REPO}/contents/${enc(USERS_FILE)}`;
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const r = await fetch(`${url}?ref=${encodeURIComponent(GITHUB_BRANCH)}`, { headers: headers(token), cache: 'no-store' });
+    let sha, list = [];
+    if (r.ok) {
+      const j = await r.json();
+      sha = j.sha;
+      const txt = (j.content ? b64ToText(j.content) : await (await fetch(j.download_url, { cache: 'no-store' })).text()).trim();
+      try { const v = txt ? JSON.parse(txt) : []; list = Array.isArray(v) ? v : []; } catch { throw new Error('users.json is broken on GitHub. Fix it in dev.html first.'); }
+    } else if (r.status !== 404) throw await apiError(r);
+    const next = mutate(list);
+    const put = await fetch(url, {
+      method: 'PUT',
+      headers: { ...headers(token), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message, branch: GITHUB_BRANCH, content: textToB64(JSON.stringify(next, null, 2) + '\n'), ...(sha ? { sha } : {}) }),
+    });
+    if (put.ok) {
+      Object.keys(sessionStorage).filter((k) => k.startsWith('bg.gh.')).forEach((k) => sessionStorage.removeItem(k));
+      return next;
+    }
+    if (put.status === 409 || put.status === 422) { await new Promise((res) => setTimeout(res, 400 + Math.random() * 800)); continue; }
+    throw await apiError(put);
+  }
+  throw new Error('users.json is busy right now. Try again in a moment.');
 }
 
 function gistIdFrom(input) {
@@ -1247,43 +1300,77 @@ async function verifyGist(login, gistId, npub) {
   return Object.values(g.files || {}).some((f) => (f.content || '').includes(npub));
 }
 
-return { repoUrl, rawUrl, cdnUrl, blobUrl, getRepo, getCommits, getUser, getHead, getGames, getGameHtml, getUsersFile, registerIssueUrl, gistIdFrom, proofText, verifyGist };
+return { setAuthToken, repoUrl, rawUrl, cdnUrl, blobUrl, getRepo, getCommits, getUser, getHead, getGames, getGameHtml, getUsersFile, updateUsersFile, gistIdFrom, proofText, verifyGist };
+})();
+
+// ── sitekey.js ──
+const __m_sitekey = (() => {
+// The site's GitHub token (SITE_TOKEN in config.js), used to add players to Users/users.json
+// and for GitHub reads (5,000 requests/hour instead of 60).
+const { SITE_TOKEN } = __m_config;
+const { setAuthToken } = __m_github;
+
+const siteToken = () => (SITE_TOKEN || '').trim() || null;
+setAuthToken(siteToken());
+
+return { siteToken };
 })();
 
 // ── registry.js ──
 const __m_registry = (() => {
-// The user registry: Users/users.json in the GitHub repo.
-// Entries look like { "username": "brad", "npub": "npub1…", "github": "BraxtonDev", "joined": "2026-12-11" }
-// and are added by the repo's "Register BradGPT user" GitHub Action, so the github field
-// is always the real GitHub account that asked to register.
-const { getUsersFile } = __m_github;
+// The user database: Users/users.json in the GitHub repo.
+// Entries look like { "username": "brad", "npub": "npub1…", "ncryptsec": "ncryptsec1…", "joined": "2026-12-11" }
+// (ncryptsec = the account key encrypted with the player's password, so they can sign in on any device;
+//  "github" is optional). The site writes it directly using SITE_TOKEN.
+const { getUsersFile, updateUsersFile } = __m_github;
 const { nip19 } = __m_nostr;
 const { emitter } = __m_util;
 
 let cache = null, at = 0, inflight = null;
 const registryChanged = emitter();
+const USERNAME_RE = /^[A-Za-z0-9_]{3,20}$/;
 
 function clean(list) {
   return list.map((u) => {
     if (!u || typeof u !== 'object') return null;
-    const username = String(u.username || ''), github = String(u.github || ''), npub = String(u.npub || '');
-    if (!/^[A-Za-z0-9_]{3,20}$/.test(username) || !/^[A-Za-z0-9-]{1,39}$/.test(github)) return null;
+    const username = String(u.username || ''), npub = String(u.npub || '');
+    if (!USERNAME_RE.test(username)) return null;
     let pubkey = null;
     try { const d = nip19.decode(npub); if (d.type === 'npub') pubkey = d.data; } catch { return null; }
-    return { username, github, npub, pubkey, joined: String(u.joined || '').slice(0, 10) };
+    if (!pubkey) return null;
+    const github = /^[A-Za-z0-9-]{1,39}$/.test(String(u.github || '')) ? u.github : null;
+    const ncryptsec = typeof u.ncryptsec === 'string' && u.ncryptsec.startsWith('ncryptsec1') ? u.ncryptsec : null;
+    return { username, npub, pubkey, github, ncryptsec, joined: String(u.joined || '').slice(0, 10) };
   }).filter(Boolean);
+}
+
+function setCache(list) {
+  cache = clean(list);
+  at = Date.now();
+  registryChanged.emit(cache);
+  return cache;
 }
 
 function loadRegistry(force = false) {
   if (!force && cache && Date.now() - at < 120000) return Promise.resolve(cache);
   if (inflight && !force) return inflight;
-  inflight = getUsersFile(force).then((list) => {
-    cache = clean(list);
-    at = Date.now();
-    registryChanged.emit(cache);
-    return cache;
-  }).catch(() => cache || []).finally(() => { inflight = null; });
+  inflight = getUsersFile(force).then(setCache).catch(() => cache || []).finally(() => { inflight = null; });
   return inflight;
+}
+
+// Add or replace this player's entry and commit users.json.
+async function upsertUser(token, entry) {
+  const lc = (s) => String(s || '').toLowerCase();
+  const next = await updateUsersFile(token, (list) => {
+    const taken = list.find((u) => lc(u?.username) === lc(entry.username) && u?.npub !== entry.npub);
+    if (taken) throw new Error(`"${entry.username}" is already taken in users.json. Pick another name.`);
+    const prev = list.find((u) => u?.npub === entry.npub);
+    const out = list.filter((u) => u?.npub !== entry.npub);
+    out.push({ ...prev, ...entry, joined: prev?.joined || entry.joined });
+    for (const k of Object.keys(out.at(-1))) if (out.at(-1)[k] == null) delete out.at(-1)[k];
+    return out.sort((a, b) => String(a?.username).localeCompare(String(b?.username), 'en', { sensitivity: 'base' }));
+  }, `Add player @${entry.username}`);
+  return setCache(next);
 }
 
 const registered = () => cache || [];
@@ -1291,7 +1378,7 @@ const cachedByPubkey = (pk) => (cache || []).find((u) => u.pubkey === pk) || nul
 const byPubkey = async (pk) => (await loadRegistry()).find((u) => u.pubkey === pk) || null;
 const byUsername = async (name) => (await loadRegistry()).find((u) => u.username.toLowerCase() === String(name).toLowerCase()) || null;
 
-return { registryChanged, loadRegistry, registered, cachedByPubkey, byPubkey, byUsername };
+return { registryChanged, USERNAME_RE, loadRegistry, upsertUser, registered, cachedByPubkey, byPubkey, byUsername };
 })();
 
 // ── auth.js ──
@@ -1304,10 +1391,10 @@ const __m_auth = (() => {
 // NIP-78 app-data record so they can sign in on any device with username + password.
 const { pool, LocalSigner, ExtensionSigner, generateSecretKey, getPublicKey, nip19, nip49 } = __m_nostr;
 const { store, emitter, bytesToHex, hexToBytes, now, sleep } = __m_util;
-const { KIND, APP_TAG, GITHUB_REPO, USERS_FILE } = __m_config;
+const { KIND, APP_TAG } = __m_config;
 const { ingest } = __m_profiles;
-const { byUsername } = __m_registry;
-const { registerIssueUrl } = __m_github;
+const { byUsername, upsertUser } = __m_registry;
+const { siteToken } = __m_sitekey;
 
 const session = { pubkey: null, signer: null, method: null, username: null };
 const authChanged = emitter();
@@ -1382,7 +1469,7 @@ async function ensureFree(username) {
   const local = store.get('bg.accounts', {});
   if (local[username.toLowerCase()]) throw new Error('That BradGPT ID already exists on this device. Sign in instead.');
   const reg = await byUsername(username).catch(() => null);
-  if (reg && reg.pubkey !== session.pubkey) throw new Error(`"${username}" is registered to GitHub @${reg.github}. Try another name.`);
+  if (reg && reg.pubkey !== session.pubkey) throw new Error(`"${username}" is already taken. Try another name.`);
   const taken = (await accountRecords(username)).filter((e) => e.pubkey !== session.pubkey);
   if (taken.length) throw new Error(`"${username}" is already taken. Try another name.`);
 }
@@ -1404,14 +1491,28 @@ async function signUp({ username, password, backup = true, remember = true }) {
   const ncryptsec = nip49.encrypt(sk, password);
   const signer = new LocalSigner(sk);
   const local = store.get('bg.accounts', {});
-  local[username.toLowerCase()] = { username, pubkey: signer.pubkey, ncryptsec, created: now() };
+  local[username.toLowerCase()] = { username, pubkey: signer.pubkey, ncryptsec, backup, created: now() };
   store.set('bg.accounts', local);
   begin(signer, 'bradgpt', username, remember, sk);
-  await Promise.allSettled([
+  const [, , listed] = await Promise.allSettled([
     publishEvent(KIND.APP_DATA, accountRecord(username, backup ? ncryptsec : null), recordTags(username)),
     publishEvent(KIND.META, JSON.stringify({ name: username, display_name: username, about: 'Player on BradGPT Games' })),
+    siteToken() ? joinUsersFile() : Promise.resolve(false),
   ]);
-  return signer.pubkey;
+  return { pubkey: signer.pubkey, listed: listed.status === 'fulfilled' && listed.value, listError: listed.reason?.message || null };
+}
+
+// Put the signed-in player into Users/users.json (needs SITE_TOKEN in config.js).
+// The encrypted key goes in too when they chose cloud backup, so they can sign in from users.json anywhere.
+async function joinUsersFile() {
+  const token = siteToken();
+  if (!token) throw new Error('The site owner hasn’t added the site’s GitHub token yet.');
+  if (!session.pubkey || !session.username || /^guest_/.test(session.username)) throw new Error('Claim a BradGPT ID first.');
+  const rec = store.get('bg.accounts', {})[session.username.toLowerCase()];
+  const entry = { username: session.username, npub: nip19.npubEncode(session.pubkey), joined: new Date().toISOString().slice(0, 10) };
+  if (rec?.pubkey === session.pubkey && rec.backup && rec.ncryptsec) entry.ncryptsec = rec.ncryptsec;
+  await upsertUser(token, entry);
+  return true;
 }
 
 async function signIn({ username, password, remember = true }) {
@@ -1426,6 +1527,16 @@ async function signIn({ username, password, remember = true }) {
   }
   // If the name is in Users/users.json, only that key's records count (stops impostors).
   const reg = await byUsername(username).catch(() => null);
+  if (reg?.ncryptsec) {
+    let sk = null;
+    try { sk = nip49.decrypt(reg.ncryptsec, password); } catch { /* wrong password */ }
+    if (sk && getPublicKey(sk) === reg.pubkey) {
+      local[lower] = { username: reg.username, pubkey: reg.pubkey, ncryptsec: reg.ncryptsec, backup: true, created: now() };
+      store.set('bg.accounts', local);
+      return begin(new LocalSigner(sk), 'bradgpt', reg.username, remember, sk);
+    }
+    if (!sk) throw new Error('Wrong password.');
+  }
   const evs = (await accountRecords(username)).filter((e) => !reg || e.pubkey === reg.pubkey).sort((a, b) => a.created_at - b.created_at);
   if (!evs.length) throw new Error(reg ? 'This BradGPT ID has no cloud backup. Sign in on the device where you made it, or use your secret key.' : 'No BradGPT ID with that name. Want to create it?');
   let hasBackup = false, extOnly = false;
@@ -1492,7 +1603,7 @@ async function claimUsername({ username, password, backup = true }) {
     await sleep(20);
     ncryptsec = nip49.encrypt(session.signer.sk, password);
     const local = store.get('bg.accounts', {});
-    local[username.toLowerCase()] = { username, pubkey: session.pubkey, ncryptsec, created: now() };
+    local[username.toLowerCase()] = { username, pubkey: session.pubkey, ncryptsec, backup, created: now() };
     store.set('bg.accounts', local);
   }
   const content = session.signer.type === 'local'
@@ -1502,6 +1613,7 @@ async function claimUsername({ username, password, backup = true }) {
   session.username = username;
   session.method = session.signer.type === 'local' ? 'bradgpt' : 'nip07';
   store.set('bg.session', { method: session.method, username, pubkey: session.pubkey });
+  if (siteToken()) await joinUsersFile().catch(() => {}); // best effort; the account page offers a retry
   authChanged.emit(session);
 }
 
@@ -1537,31 +1649,9 @@ async function updateProfile(patch, { github } = {}) {
   return publishEvent(KIND.META, JSON.stringify(merged), newTags);
 }
 
-// Registration in Users/users.json: sign a statement binding this key to a username and a
-// GitHub account, and open a prefilled issue. The repo's GitHub Action checks the signature
-// and that the issue author is that GitHub account, then adds the entry.
-const REG_KIND = 27411;
-async function registrationIssue({ username, github }) {
-  if (!session.signer) throw new Error('Sign in first.');
-  username = username.trim();
-  github = github.trim().replace(/^@/, '');
-  if (!USER_RE.test(username)) throw new Error('Usernames are 3–20 letters, numbers or underscores.');
-  if (!/^[A-Za-z0-9-]{1,39}$/.test(github)) throw new Error('Enter your GitHub username.');
-  const reg = await byUsername(username);
-  if (reg && reg.pubkey !== session.pubkey) throw new Error(`"${username}" is already registered to GitHub @${reg.github}.`);
-  const ev = await session.signer.sign({
-    kind: REG_KIND, created_at: now(),
-    content: `Register @${username} on BradGPT Games (${GITHUB_REPO}) for GitHub @${github}`,
-    tags: [['username', username], ['github', github], ['repo', GITHUB_REPO]],
-  });
-  const body = `Please add me to \`${USERS_FILE}\`.\n\n- Username: **${username}**\n- GitHub: @${github}\n- Nostr: \`${nip19.npubEncode(session.pubkey)}\`\n\n`
-    + 'The block below is a signed Nostr event that proves I own this key. Don\'t edit it.\n\n```json\n' + JSON.stringify(ev) + '\n```\n';
-  return registerIssueUrl(username, body);
-}
-
 const METHOD_LABEL = { bradgpt: 'BradGPT ID', nip07: 'Nostr extension', key: 'Secret key', guest: 'Guest' };
 
-return { session, authChanged, restore, publishEvent, lookupUsername, signUp, signIn, signInExtension, signInKey, signInGuest, claimUsername, signOut, secretKeyNsec, latestOwnProfile, updateProfile, REG_KIND, registrationIssue, METHOD_LABEL };
+return { session, authChanged, restore, publishEvent, lookupUsername, signUp, joinUsersFile, signIn, signInExtension, signInKey, signInGuest, claimUsername, signOut, secretKeyNsec, latestOwnProfile, updateProfile, METHOD_LABEL };
 })();
 
 // ── people.js ──
@@ -2652,9 +2742,15 @@ function storageShim(saved) {
   try{window.localStorage.length}catch(e){
     Object.defineProperty(window,'localStorage',{value:S(${init},true),configurable:true});
     Object.defineProperty(window,'sessionStorage',{value:S({},false),configurable:true});}
+  function measure(){var w=0,h=0,c=document.querySelectorAll('canvas'),els=c.length?c:(document.body?document.body.children:[]);
+    for(var i=0;i<els.length;i++){var r=els[i].getBoundingClientRect();if(r.width*r.height<1)continue;w=Math.max(w,r.right);h=Math.max(h,r.bottom)}
+    try{parent.postMessage({bgSize:{w:Math.round(w),h:Math.round(h),vw:innerWidth,vh:innerHeight}},'*')}catch(e){}}
+  var t;function later(){clearTimeout(t);t=setTimeout(measure,350)}
+  addEventListener('load',later);addEventListener('resize',later);
 })();<\/script>`;
 }
 const MAX_SAVE = 512 * 1024;
+const SANDBOX = 'allow-scripts allow-pointer-lock allow-forms allow-modals allow-popups';
 
 function renderPlay(el, name) {
   el.innerHTML = `
@@ -2665,31 +2761,71 @@ function renderPlay(el, name) {
       <div class="row-btns">
         <button class="btn sm" id="reload">Restart</button>
         <button class="btn sm" id="fs">Full screen</button>
+        <button class="btn sm" id="tab" title="Opens the game on its own in a blank tab">Open in about:blank</button>
         <a class="btn sm ghost" id="src" target="_blank" rel="noopener">Source</a>
       </div>
     </div>
     <div class="stage" id="stage"><div class="stage-msg"><span class="spinner"></span>Loading ${esc(name)}…</div></div>
   </section>`;
   const stage = $('#stage', el);
-  let html = null, frame = null, saveKey = null;
+  let html = null, frame = null, saveKey = null, size = null, boxed = null;
+  const gameDoc = () => {
+    const shim = storageShim(store.get(saveKey, {}));
+    return /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (h) => h + shim) : shim + html;
+  };
   const mount = () => {
     const f = document.createElement('iframe');
     f.title = name;
-    f.setAttribute('sandbox', 'allow-scripts allow-pointer-lock allow-forms allow-modals allow-popups');
+    f.setAttribute('sandbox', SANDBOX);
     f.setAttribute('allow', 'fullscreen; gamepad; autoplay');
-    const shim = storageShim(store.get(saveKey, {}));
-    f.srcdoc = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (h) => h + shim) : shim + html;
+    f.srcdoc = gameDoc();
     stage.replaceChildren(f);
     frame = f;
+    size = null; boxed = null;
+    fit();
     f.focus();
   };
+  // Many games size their canvas once at start and never resize. In full screen, if the game
+  // doesn't fill the screen, keep it at its own size and scale it up to fit (black bars if needed).
+  const fit = () => {
+    if (!frame) return;
+    if (document.fullscreenElement !== stage) { boxed = null; frame.removeAttribute('style'); return; }
+    if (!boxed && size && size.w > 50 && size.h > 50 && (size.w < size.vw * 0.92 || size.h < size.vh * 0.92)) boxed = { w: size.w, h: size.h };
+    if (!boxed) return;
+    const k = Math.min(stage.clientWidth / boxed.w, stage.clientHeight / boxed.h);
+    frame.style.cssText = `position:absolute;left:50%;top:50%;width:${boxed.w}px;height:${boxed.h}px;transform:translate(-50%,-50%) scale(${k})`;
+  };
+  const onFs = () => { boxed = null; fit(); };
+  document.addEventListener('fullscreenchange', onFs);
   const onMsg = (e) => {
-    if (!frame || e.source !== frame.contentWindow || !e.data || typeof e.data.bgSave !== 'object') return;
+    if (!frame || e.source !== frame.contentWindow || !e.data) return;
+    if (e.data.bgSize && typeof e.data.bgSize === 'object') { size = e.data.bgSize; fit(); return; }
+    if (typeof e.data.bgSave !== 'object') return;
     const clean = {};
     for (const [k, v] of Object.entries(e.data.bgSave)) clean[String(k)] = String(v);
     if (JSON.stringify(clean).length <= MAX_SAVE) store.set(saveKey, clean);
   };
   window.addEventListener('message', onMsg);
+  window.addEventListener('resize', fit);
+  // The game on its own in a blank tab. It stays in the same sandbox (no access to your account);
+  // the tiny page around it only keeps the game's saves.
+  const openTab = () => {
+    if (!html) return;
+    const w = window.open('about:blank', '_blank');
+    if (!w) { toast('Your browser blocked the new tab. Allow pop-ups for this site and try again.', { type: 'err' }); return; }
+    const js = (v) => JSON.stringify(v).replace(/</g, '\\u003c');
+    w.document.open();
+    w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(name)}</title><style>html,body{margin:0;height:100%;background:#000;overflow:hidden}iframe{position:fixed;inset:0;width:100%;height:100%;border:0;display:block}</style></head>
+<body><iframe title="${esc(name)}" sandbox="${SANDBOX}" allow="fullscreen; gamepad; autoplay"></iframe>
+<script>(function(){var K=${js(saveKey)},MAX=${MAX_SAVE},f=document.querySelector('iframe');
+addEventListener('message',function(e){if(e.source!==f.contentWindow||!e.data||typeof e.data.bgSave!=='object')return;
+var c={};for(var k in e.data.bgSave)c[String(k)]=String(e.data.bgSave[k]);var s=JSON.stringify(c);
+if(s.length<=MAX)try{localStorage.setItem(K,s)}catch(x){}});f.focus();})();<\/script></body></html>`);
+    w.document.close();
+    w.document.querySelector('iframe').srcdoc = gameDoc();
+    w.opener = null;
+  };
   getGames().then(async (list) => {
     const game = list.find((g) => g.name === name) || list.find((g) => g.name.toLowerCase() === name.toLowerCase());
     if (!game) {
@@ -2705,7 +2841,12 @@ function renderPlay(el, name) {
   });
   $('#reload', el).onclick = () => { if (html) mount(); };
   $('#fs', el).onclick = () => { stage.requestFullscreen?.().catch(() => toast('Full screen is not available here')); };
-  return () => window.removeEventListener('message', onMsg);
+  $('#tab', el).onclick = openTab;
+  return () => {
+    window.removeEventListener('message', onMsg);
+    window.removeEventListener('resize', fit);
+    document.removeEventListener('fullscreenchange', onFs);
+  };
 }
 
 return { card, render, renderPlay };
@@ -2714,7 +2855,7 @@ return { card, render, renderPlay };
 // ── pages/signin.js ──
 const __m_pages_signin = (() => {
 const { session, signIn, signUp, signInExtension, signInKey, signInGuest } = __m_auth;
-const { $, $$, esc } = __m_util;
+const { $, $$, toast } = __m_util;
 const { nameTag } = __m_profiles;
 
 function goBack(fallback = '#/account') {
@@ -2751,7 +2892,7 @@ function render(el) {
           <label>Username<input name="username" autocomplete="username" required maxlength="20" placeholder="e.g. brad_plays"></label>
           <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
           <label class="up-only">Confirm password<input name="confirm" type="password" autocomplete="new-password"></label>
-          <label class="check up-only"><input type="checkbox" name="backup" checked><span>Back up my encrypted key to Nostr relays so I can sign in on any device (needs a 12+ character password)</span></label>
+          <label class="check up-only"><input type="checkbox" name="backup" checked><span>Save my encrypted key so I can sign in on any device (needs a 12+ character password)</span></label>
           <label class="check"><input type="checkbox" name="remember" checked><span>Keep me signed in on this device</span></label>
           <p class="err" id="idErr" role="alert"></p>
           <button class="btn primary wide" id="idBtn">Sign in</button>
@@ -2786,7 +2927,7 @@ function render(el) {
         <li><b>Chess</b><span>Challenges by DM, game codes, history</span></li>
         <li><b>Chat rooms</b><span>Lobby, Chess talk, Dev &amp; GitHub</span></li>
         <li><b>DMs</b><span>End-to-end encrypted messages</span></li>
-        <li><b>GitHub</b><span>Verified with a public gist</span></li>
+        <li><b>Player list</b><span>Saved in the site's users.json</span></li>
         <li><b>Nostr</b><span>The same identity works in any Nostr app</span></li>
       </ul>
     </aside>
@@ -2819,7 +2960,9 @@ function render(el) {
     btn.textContent = mode === 'up' ? 'Creating your ID…' : 'Unlocking…';
     try {
       if (mode === 'up') {
-        await signUp({ username, password, backup: form.backup.checked, remember: form.remember.checked });
+        const r = await signUp({ username, password, backup: form.backup.checked, remember: form.remember.checked });
+        if (r.listed) toast(`Welcome, @${username}! You're in the player list.`, { type: 'ok' });
+        else if (r.listError) toast(`Account made, but users.json wasn't updated: ${r.listError}`, { type: 'err', ms: 9000 });
         location.hash = '#/account';
       } else {
         await signIn({ username, password, remember: form.remember.checked });
@@ -2850,8 +2993,9 @@ return { render };
 // ── pages/account.js ──
 const __m_pages_account = (() => {
 const {
-  session, signOut, latestOwnProfile, updateProfile, claimUsername, secretKeyNsec, METHOD_LABEL, registrationIssue,
+  session, signOut, latestOwnProfile, updateProfile, claimUsername, secretKeyNsec, METHOD_LABEL, joinUsersFile,
 } = __m_auth;
+const { siteToken } = __m_sitekey;
 const { pool, nip19, getRelayUrls } = __m_nostr;
 const { DEFAULT_RELAYS, GITHUB_REPO, USERS_FILE } = __m_config;
 const { avatar, nameTag, getProfile, profileUpdated } = __m_profiles;
@@ -2880,7 +3024,7 @@ function render(el) {
     </div>
 
     <div class="acct-grid">
-      <div class="panel" id="regPanel"><h2>Player registry</h2><p class="muted">Checking ${esc(USERS_FILE)}…</p></div>
+      <div class="panel" id="regPanel"><h2>Player list</h2><p class="muted">Checking ${esc(USERS_FILE)}…</p></div>
 
       <form class="panel" id="profileForm">
         <h2>Profile</h2>
@@ -3015,40 +3159,47 @@ function render(el) {
   return off;
 }
 
-function drawRegistry(box, me) {
+async function drawRegistry(box, me) {
+  const file = `<a class="gold" target="_blank" rel="noopener" href="${esc(blobUrl(USERS_FILE))}">${esc(USERS_FILE)}</a>`;
   if (me) {
-    box.innerHTML = `<h2>Player registry</h2>
-      <p><span class="ver ok">registered</span> You're in <a class="gold" target="_blank" rel="noopener" href="${esc(blobUrl(USERS_FILE))}">${esc(USERS_FILE)}</a>.</p>
+    box.innerHTML = `<h2>Player list</h2>
+      <p><span class="ver ok">registered</span> You're in ${file}.</p>
       <ul class="linked"><li><span>Username</span><b>@${esc(me.username)}</b></li>
-        <li><span>GitHub</span><a target="_blank" rel="noopener" href="https://github.com/${esc(me.github)}">@${esc(me.github)}</a></li>
+        ${me.github ? `<li><span>GitHub</span><a target="_blank" rel="noopener" href="https://github.com/${esc(me.github)}">@${esc(me.github)}</a></li>` : ''}
+        <li><span>Sign in anywhere</span><b>${me.ncryptsec ? 'yes' : 'this device only'}</b></li>
         ${me.joined ? `<li><span>Joined</span><b>${esc(me.joined)}</b></li>` : ''}</ul>`;
     return;
   }
-  const gh = getProfile(session.pubkey)?.github?.login || '';
-  box.innerHTML = `<h2>Join the player registry</h2>
-    <p>Add yourself to <a class="gold" target="_blank" rel="noopener" href="${esc(blobUrl(USERS_FILE))}">${esc(USERS_FILE)}</a> on GitHub. Your username is reserved and tied to your GitHub account.</p>
+  if (!session.username || /^guest_/.test(session.username)) {
+    box.innerHTML = `<h2>Player list</h2><p>Claim a BradGPT ID below to join ${file}.</p>`;
+    return;
+  }
+  if (!siteToken()) {
+    box.innerHTML = `<h2>Player list</h2><p class="muted">The site owner hasn't added the site's GitHub token yet, so new players can't be added to ${file} right now.</p>`;
+    return;
+  }
+  box.innerHTML = `<h2>Join the player list</h2>
+    <p>Add <b>@${esc(session.username)}</b> to ${file} so your name is reserved.</p>
     <form class="form" id="regForm">
-      <label>Username<input name="username" maxlength="20" required value="${esc(session.username && !/^guest_/.test(session.username) ? session.username : '')}"></label>
-      <label>GitHub username<input name="github" maxlength="39" required placeholder="octocat" value="${esc(gh)}"></label>
       <p class="err" role="alert"></p>
-      <div class="row-btns"><button class="btn primary">Register on GitHub</button><button type="button" class="btn ghost" id="regRefresh">I've registered, refresh</button></div>
-      <p class="muted small">Opens a prefilled GitHub issue. Submit it while signed in to that GitHub account; a bot adds you within a minute.</p>
+      <button class="btn primary">Add me to the player list</button>
     </form>`;
   const f = box.querySelector('#regForm');
   f.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const err = f.querySelector('.err');
+    const err = f.querySelector('.err'), btn = f.querySelector('button');
     err.textContent = '';
+    btn.disabled = true;
     try {
-      const url = await registrationIssue({ username: f.username.value, github: f.github.value });
-      window.open(url, '_blank', 'noopener');
-    } catch (ex) { err.textContent = ex.message; }
+      btn.textContent = 'Saving…';
+      await joinUsersFile();
+      toast('You\'re in the player list');
+    } catch (ex) {
+      err.textContent = ex.message;
+      btn.disabled = false;
+      btn.textContent = 'Add me to the player list';
+    }
   });
-  box.querySelector('#regRefresh').onclick = async (e) => {
-    e.target.disabled = true;
-    const list = await loadRegistry(true);
-    if (!list.some((u) => u.pubkey === session.pubkey)) { toast('Not in the registry yet. The bot can take a minute.'); e.target.disabled = false; }
-  };
 }
 
 function drawGithub(box, linkedEl, npub) {
