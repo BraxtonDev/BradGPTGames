@@ -4,7 +4,7 @@
     "Games/flappy": 1,
     "Games/wartheknights": 2,
     "BradGPT/bradstagram": 4,
-    "BradGPT/BradCraft Remastered": 1,
+    "BradGPT/BradCraft Remastered": 2,
     "Games/snowballio": 1,
     "Games/escape road": 1,
     "Games/baldis basics": 1,
@@ -31,7 +31,7 @@
     "longest": 1,
     "last": "2026-12-12"
   },
-  "total": 30,
+  "total": 31,
   "name": "BradGPT",
-  "updated": "2026-12-12T21:54:30.716Z"
+  "updated": "2026-12-12T21:58:22.898Z"
 }
