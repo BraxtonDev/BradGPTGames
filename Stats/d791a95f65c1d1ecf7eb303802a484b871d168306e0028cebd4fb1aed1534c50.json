@@ -16,7 +16,8 @@
     "Games/subwaysurfers": 1,
     "Games/snowrider": 2,
     "Games/eaglercraft": 1,
-    "BradGPT/bradgpt-v120-delta": 1
+    "BradGPT/bradgpt-v120-delta": 1,
+    "Games/fnaf": 1
   },
   "chess": {
     "wins": 0,
@@ -30,7 +31,7 @@
     "longest": 1,
     "last": "2026-12-12"
   },
-  "total": 28,
+  "total": 29,
   "name": "BradGPT",
-  "updated": "2026-12-12T21:50:17.814Z"
+  "updated": "2026-12-12T21:53:04.097Z"
 }
