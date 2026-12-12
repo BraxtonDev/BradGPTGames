@@ -1,202 +1,263 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Smooth Snake</title>
+<title>Noodle Garden</title>
 <style>
-  html, body { margin: 0; height: 100%; overflow: hidden; background: #0f1a14; font-family: system-ui, sans-serif; user-select: none; }
-  canvas { display: block; width: 100%; height: 100%; touch-action: none; }
-  #hud { position: fixed; top: 12px; left: 16px; color: #cfe; font-size: 20px; pointer-events: none; }
-  #over { position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; background: rgba(0,0,0,.5); color: #fff; }
-  #over h1 { font-size: 44px; margin: 0 0 10px; }
-  #over p { font-size: 18px; margin: 4px 0 18px; }
-  button { font-size: 20px; padding: 12px 28px; border: 0; border-radius: 10px; background: #6fe39a; color: #062; cursor: pointer; font-weight: 700; }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#2b2140;color:#fff;font:600 16px system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;touch-action:none;user-select:none}
+  #wrap{width:min(96vw,calc((100vh - 110px) * 1.133),720px)}
+  header{background:#3d2f5c;border-radius:14px 14px 0 0;padding:10px 16px;display:flex;gap:18px;align-items:center}
+  header a{color:#cbb8ff;text-decoration:none;margin-right:auto}
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+  #stage{position:relative;line-height:0;background:#f4d9a6;border:10px solid #5b4785;border-top:0;border-radius:0 0 14px 14px}
+  canvas{width:100%;display:block}
+  #menu{position:absolute;inset:0;background:#1a1230b0;display:flex;align-items:center;justify-content:center;line-height:1.3}
+  #menu[hidden]{display:none}
+  .card{background:#3d2f5c;padding:18px 22px;border-radius:16px;text-align:center;display:flex;flex-direction:column;gap:10px;max-width:94%}
+  .row{display:flex;gap:6px;justify-content:center;align-items:center;flex-wrap:wrap}
+  .row span{width:56px;text-align:left;color:#cbb8ff;font-size:13px}
+  .row button{padding:5px 10px;border-radius:8px;background:#54427d;font-size:13px}
+  .row button.on{background:#ffcb47;color:#2b2140}
+  #play{background:#ff6b6b;padding:11px;border-radius:10px;font-size:18px}
 </style>
 </head>
 <body>
-<canvas id="c"></canvas>
-<div id="hud">Length: <span id="len">1</span></div>
-<div id="over">
-  <h1>Game Over</h1>
-  <p id="final"></p>
-  <button id="again">Play again</button>
+<div id="wrap">
+  <header>
+    <a href="index.html">&#8592; Games</a>
+    <span>&#127827; <span id="score">0</span></span>
+    <span>&#127942; <span id="best">0</span></span>
+    <button id="mute" aria-label="Toggle sound">&#128266;</button>
+  </header>
+  <div id="stage">
+    <canvas id="c"></canvas>
+    <div id="menu"><div class="card">
+      <h2 id="title">Noodle Garden</h2>
+      <div id="opts"></div>
+      <button id="play">&#9654; Play</button>
+      <small>Arrows / WASD / swipe &middot; P pauses &middot; Enter starts</small>
+    </div></div>
+  </div>
 </div>
 <script>
-const cv = document.getElementById('c');
-const ctx = cv.getContext('2d');
-const lenEl = document.getElementById('len');
-const overEl = document.getElementById('over');
-const finalEl = document.getElementById('final');
+const $ = id => document.getElementById(id);
+const canvas = $('c'), ctx = canvas.getContext('2d');
+const CELL = 40;
+const OPTIONS = {
+  mode:  {label:'Mode',  items:{classic:'Classic', wrap:'No edges', stones:'Stones', twin:'Flip'}},
+  speed: {label:'Speed', items:{slow:'Slow', normal:'Normal', fast:'Fast'}},
+  size:  {label:'Board', items:{small:'Small', medium:'Medium', large:'Large'}},
+  food:  {label:'Fruit', items:{1:'1', 3:'3', 5:'5'}}
+};
+const SIZES = {small:[10,9], medium:[17,15], large:[24,21]};
+const DELAY = {slow:185, normal:130, fast:88};
+const cfg = {mode:'classic', speed:'normal', size:'medium', food:'1'};
+try { Object.assign(cfg, JSON.parse(localStorage.getItem('noodle.cfg'))); } catch {}
 
-let W, H, dpr;
-function resize() {
-  dpr = Math.min(devicePixelRatio || 1, 2);
-  W = innerWidth; H = innerHeight;
-  cv.width = W * dpr; cv.height = H * dpr;
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-}
-addEventListener('resize', resize);
-resize();
+let cols, rows, snake, prev, dir, queue, fruits, stones, score, state = 'menu', acc = 0, last = 0, muted = false, audio;
 
-const SPEED = 180;        // px per second
-const TURN = 4.5;         // max turn rate, radians per second
-const SEG_DIST = 4;       // how often a path point is recorded
-const WIDTH = 16;
-const FOOD_R = 7;
+const key = () => `noodle.best.${cfg.mode}.${cfg.speed}.${cfg.size}.${cfg.food}`;
+const best = () => +localStorage.getItem(key()) || 0;
 
-let snake, food, target, dir, dead, pathPts, length, foods;
-
-// mouse/touch sets the steering target
-function setTarget(x, y) { target = { x, y }; }
-cv.addEventListener('pointermove', e => setTarget(e.clientX, e.clientY));
-cv.addEventListener('pointerdown', e => {
-  setTarget(e.clientX, e.clientY);
-  if (dead) restart();
-});
-addEventListener('keydown', e => {
-  const k = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
-  if (k) {
-    // keyboard: point the target a long way in that direction from the head
-    setTarget(snake.x + k[0] * 500, snake.y + k[1] * 500);
-    e.preventDefault();
-  }
-  if (e.code === 'Space' && dead) restart();
-});
-document.getElementById('again').addEventListener('click', restart);
-
-function randomFood() {
-  return { x: 40 + Math.random() * (W - 80), y: 40 + Math.random() * (H - 80), hue: Math.random() * 360 };
+function beep(freq, dur = .08, type = 'square') {
+  if (muted) return;
+  audio ||= new AudioContext();
+  const o = audio.createOscillator(), g = audio.createGain();
+  o.type = type; o.frequency.value = freq;
+  g.gain.setValueAtTime(.07, audio.currentTime);
+  g.gain.exponentialRampToValueAtTime(.001, audio.currentTime + dur);
+  o.connect(g).connect(audio.destination);
+  o.start(); o.stop(audio.currentTime + dur);
 }
 
-function restart() {
-  snake = { x: W / 2, y: H / 2, a: 0 };
-  target = { x: W / 2 + 100, y: H / 2 };
-  pathPts = [{ x: snake.x, y: snake.y }];
-  length = 60;      // total path length kept for the body
-  foods = [];
-  for (let i = 0; i < 6; i++) foods.push(randomFood());
-  dead = false;
-  overEl.style.display = 'none';
-  lenEl.textContent = 1;
-}
-
-function update(dt) {
-  if (dead) return;
-
-  // steer smoothly toward the target, limited by turn rate
-  const want = Math.atan2(target.y - snake.y, target.x - snake.x);
-  let diff = want - snake.a;
-  diff = Math.atan2(Math.sin(diff), Math.cos(diff));
-  const maxTurn = TURN * dt;
-  snake.a += Math.max(-maxTurn, Math.min(maxTurn, diff));
-
-  // move forward
-  const dist = Math.hypot(target.x - snake.x, target.y - snake.y);
-  const speed = dist < 20 ? SPEED * 0.5 : SPEED;   // ease off near the cursor
-  snake.x += Math.cos(snake.a) * speed * dt;
-  snake.y += Math.sin(snake.a) * speed * dt;
-
-  // record path
-  const head = pathPts[0];
-  if (Math.hypot(snake.x - head.x, snake.y - head.y) >= SEG_DIST) {
-    pathPts.unshift({ x: snake.x, y: snake.y });
-  }
-  pathPts[0] = { x: snake.x, y: snake.y };
-
-  // trim path to body length
-  let total = 0;
-  for (let i = 1; i < pathPts.length; i++) {
-    total += Math.hypot(pathPts[i - 1].x - pathPts[i].x, pathPts[i - 1].y - pathPts[i].y);
-    if (total > length) { pathPts.length = i + 1; break; }
-  }
-
-  // wall collision
-  if (snake.x < 0 || snake.y < 0 || snake.x > W || snake.y > H) return die();
-
-  // self collision (skip the first part near the head)
-  let acc = 0;
-  for (let i = 1; i < pathPts.length; i++) {
-    acc += Math.hypot(pathPts[i - 1].x - pathPts[i].x, pathPts[i - 1].y - pathPts[i].y);
-    if (acc < WIDTH * 1.5) continue;
-    if (Math.hypot(snake.x - pathPts[i].x, snake.y - pathPts[i].y) < WIDTH * 0.8) return die();
-  }
-
-  // eat food
-  for (let i = foods.length - 1; i >= 0; i--) {
-    const f = foods[i];
-    if (Math.hypot(snake.x - f.x, snake.y - f.y) < FOOD_R + WIDTH / 2) {
-      foods.splice(i, 1);
-      length += 14;
-      foods.push(randomFood());
-      lenEl.textContent = Math.floor(length / 10);
+function buildMenu() {
+  $('opts').innerHTML = '';
+  for (const [name, o] of Object.entries(OPTIONS)) {
+    const row = document.createElement('div');
+    row.className = 'row';
+    row.style.marginBottom = '6px';
+    row.innerHTML = `<span>${o.label}</span>`;
+    for (const [val, text] of Object.entries(o.items)) {
+      const b = document.createElement('button');
+      b.textContent = text;
+      b.className = cfg[name] === val ? 'on' : '';
+      b.onclick = () => { cfg[name] = val; localStorage.setItem('noodle.cfg', JSON.stringify(cfg)); buildMenu(); reset(); };
+      row.append(b);
     }
+    $('opts').append(row);
   }
 }
 
-function die() {
-  dead = true;
-  const score = Math.floor(length / 10);
-  const best = Number(localStorage.getItem('snakeBest') || 0);
-  if (score > best) localStorage.setItem('snakeBest', String(score));
-  finalEl.textContent = `Length: ${score}   Best: ${Math.max(best, score)}`;
-  overEl.style.display = 'flex';
+function reset() {
+  [cols, rows] = SIZES[cfg.size];
+  canvas.width = cols * CELL; canvas.height = rows * CELL;
+  const y = rows >> 1;
+  snake = [{x:4,y},{x:3,y},{x:2,y},{x:1,y}];
+  prev = snake.map(p => ({...p}));
+  dir = {x:1,y:0}; queue = []; stones = []; fruits = []; score = 0; acc = 0;
+  for (let i = 0; i < +cfg.food; i++) addFruit();
+  $('score').textContent = 0; $('best').textContent = best();
 }
 
-function draw() {
-  ctx.fillStyle = '#0f1a14';
-  ctx.fillRect(0, 0, W, H);
+function freeCell(avoidHead) {
+  const used = new Set([...snake, ...fruits, ...stones].map(p => p.x + ',' + p.y));
+  const free = [];
+  for (let x = 0; x < cols; x++) for (let y = 0; y < rows; y++) {
+    if (used.has(x + ',' + y)) continue;
+    if (avoidHead && Math.abs(x - snake[0].x) + Math.abs(y - snake[0].y) < 4) continue;
+    free.push({x,y});
+  }
+  return free[Math.random() * free.length | 0];
+}
+function addFruit() { const c = freeCell(); if (c) fruits.push(c); }
 
-  // food: soft glowing dots
-  for (const f of foods) {
-    const g = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, FOOD_R * 2.5);
-    g.addColorStop(0, `hsla(${f.hue},90%,65%,.9)`);
-    g.addColorStop(1, `hsla(${f.hue},90%,65%,0)`);
-    ctx.fillStyle = g;
-    ctx.beginPath(); ctx.arc(f.x, f.y, FOOD_R * 2.5, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = `hsl(${f.hue},90%,70%)`;
-    ctx.beginPath(); ctx.arc(f.x, f.y, FOOD_R, 0, Math.PI * 2); ctx.fill();
+function start() { reset(); state = 'play'; $('menu').hidden = true; }
+function end(won) {
+  state = 'over';
+  beep(won ? 880 : 110, .4, 'sawtooth');
+  if (score > best()) localStorage.setItem(key(), score);
+  $('best').textContent = best();
+  $('title').textContent = (won ? 'Garden cleared! ' : 'Bonk! ') + 'Score ' + score;
+  setTimeout(() => { if (state === 'over') $('menu').hidden = false; }, 500);
+}
+
+function step() {
+  if (queue.length) dir = queue.shift();
+  const head = {x: snake[0].x + dir.x, y: snake[0].y + dir.y};
+  if (cfg.mode === 'wrap') { head.x = (head.x + cols) % cols; head.y = (head.y + rows) % rows; }
+  const hit = fruits.findIndex(f => f.x === head.x && f.y === head.y);
+  // the tail moves out of the way unless we are growing
+  const body = hit < 0 ? snake.slice(0, -1) : snake;
+  if (head.x < 0 || head.y < 0 || head.x >= cols || head.y >= rows ||
+      body.some(p => p.x === head.x && p.y === head.y) ||
+      stones.some(p => p.x === head.x && p.y === head.y)) return end(false);
+
+  prev = snake.map(p => ({...p}));
+  snake.unshift(head);
+  if (hit < 0) snake.pop();
+  else {
+    prev.push({...prev[prev.length - 1]});
+    fruits.splice(hit, 1);
+    score++; $('score').textContent = score;
+    beep(520 + Math.min(score, 30) * 12);
+    if (cfg.mode === 'stones' && score % 2 === 0) { const s = freeCell(true); if (s) stones.push(s); }
+    if (cfg.mode === 'twin') {           // swap head and tail after eating
+      snake.reverse(); prev = snake.map(p => ({...p}));
+      const [a, b] = snake;
+      dir = {x: Math.sign(a.x - b.x), y: Math.sign(a.y - b.y)};      queue = [];
+    }
+    addFruit();
+    if (!fruits.length) end(true);
+  }
+}
+
+function turn(x, y) {
+  if (state !== 'play') return;
+  const lastDir = queue[queue.length - 1] || dir;
+  // only 90-degree turns are valid
+  if (queue.length < 3 && (x && !lastDir.x || y && !lastDir.y)) { queue.push({x,y}); beep(240, .03, 'triangle'); }
+}
+
+function circle(x, y, r, color) { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); }
+
+function draw(t, time) {
+  for (let x = 0; x < cols; x++) for (let y = 0; y < rows; y++) {
+    ctx.fillStyle = (x + y) % 2 ? '#f0d09a' : '#f6dcab';
+    ctx.fillRect(x * CELL, y * CELL, CELL, CELL);
+  }
+  for (const s of stones) {
+    const x = s.x * CELL + 20, y = s.y * CELL + 20;
+    circle(x, y + 3, 17, '#6d6478'); circle(x, y - 1, 16, '#948aa3'); circle(x - 5, y - 6, 5, '#b4abc0');
+  }
+  for (const f of fruits) {   // strawberries
+    const x = f.x * CELL + 20, y = f.y * CELL + 22 + Math.sin(time / 250 + f.x) * 1.5;
+    ctx.fillStyle = '#e8364f'; ctx.beginPath();
+    ctx.moveTo(x, y + 16);
+    ctx.bezierCurveTo(x - 24, y, x - 14, y - 17, x, y - 8);
+    ctx.bezierCurveTo(x + 14, y - 17, x + 24, y, x, y + 16);
+    ctx.fill();
+    ctx.fillStyle = '#3f9b4b';
+    ctx.beginPath(); ctx.ellipse(x - 5, y - 11, 7, 3, .5, 0, 7); ctx.ellipse(x + 5, y - 11, 7, 3, -.5, 0, 7); ctx.fill();
+    for (const [dx, dy] of [[-7,-2],[6,-1],[0,4],[-3,9],[5,7]]) circle(x + dx, y + dy, 1.3, '#ffe08a');
   }
 
-  // body: stroke the path with round joins, drawn as overlapping thick lines
-  if (pathPts.length > 1) {
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.strokeStyle = '#2fbf71';
-    ctx.lineWidth = WIDTH;
-    ctx.beginPath();
-    ctx.moveTo(pathPts[pathPts.length - 1].x, pathPts[pathPts.length - 1].y);
-    for (let i = pathPts.length - 2; i >= 0; i--) ctx.lineTo(pathPts[i].x, pathPts[i].y);
+  // interpolated body; wrapped segments jump instead of sliding across the board
+  const pts = snake.map((p, i) => {
+    const q = prev[i] || p;
+    const far = Math.abs(p.x - q.x) > 1 || Math.abs(p.y - q.y) > 1;
+    return {x: (far ? p.x : q.x + (p.x - q.x) * t) * CELL + 20, y: (far ? p.y : q.y + (p.y - q.y) * t) * CELL + 20};
+  });
+  // include the corner cells so turns stay square while moving
+  const path = [pts[0]];
+  for (let i = 1; i < pts.length; i++) {
+    if (prev[i - 1]) path.push({x: prev[i - 1].x * CELL + 20, y: prev[i - 1].y * CELL + 20});
+    path.push(pts[i]);
+  }
+  ctx.lineCap = ctx.lineJoin = 'round';
+  for (const [width, color, off] of [[32, '#a8456f', 3], [30, '#ff7aa8', 0], [8, '#ffb3cd', -5]]) {
+    ctx.strokeStyle = color; ctx.lineWidth = width; ctx.beginPath();
+    for (let i = 0; i < path.length; i++) {
+      const a = path[i], b = path[i - 1];
+      if (!i || Math.hypot(a.x - b.x, a.y - b.y) > CELL * 1.5) ctx.moveTo(a.x, a.y + off);
+      ctx.lineTo(a.x, a.y + off);
+    }
     ctx.stroke();
-    // lighter center stripe for a little shading
-    ctx.strokeStyle = 'rgba(180,255,210,.35)';
-    ctx.lineWidth = WIDTH * 0.35;
-    ctx.stroke();
   }
-
-  // head
-  ctx.fillStyle = '#7dffb0';
-  ctx.beginPath(); ctx.arc(snake.x, snake.y, WIDTH * 0.62, 0, Math.PI * 2); ctx.fill();
-  const ex = Math.cos(snake.a) * 5, ey = Math.sin(snake.a) * 5;
-  ctx.fillStyle = '#012';
-  for (const s of [-1, 1]) {
-    const px = snake.x + ex * 0.6 - Math.sin(snake.a) * s * 4;
-    const py = snake.y + ey * 0.6 + Math.cos(snake.a) * s * 4;
-    ctx.beginPath(); ctx.arc(px + ex * 0.4, py + ey * 0.4, 2.2, 0, Math.PI * 2); ctx.fill();
+  const h = pts[0], px = -dir.y, py = dir.x, dead = state === 'over';
+  if (!dead && time % 1600 < 200) {
+    ctx.strokeStyle = '#d6284b'; ctx.lineWidth = 3; ctx.beginPath();
+    ctx.moveTo(h.x + dir.x * 14, h.y + dir.y * 14); ctx.lineTo(h.x + dir.x * 29, h.y + dir.y * 29); ctx.stroke();
+  }
+  circle(h.x, h.y, 18, '#ff7aa8');
+  for (const side of [-1, 1]) {
+    const ex = h.x + px * side * 9 + dir.x * 4, ey = h.y + py * side * 9 + dir.y * 4;
+    circle(ex, ey, 7, '#fff');
+    if (dead) {
+      ctx.strokeStyle = '#2b2140'; ctx.lineWidth = 2.5; ctx.beginPath();
+      ctx.moveTo(ex - 4, ey - 4); ctx.lineTo(ex + 4, ey + 4); ctx.moveTo(ex + 4, ey - 4); ctx.lineTo(ex - 4, ey + 4); ctx.stroke();
+    } else circle(ex + dir.x * 3, ey + dir.y * 3, 3.5, '#2b2140');
   }
 }
 
-let last = performance.now();
-function frame(now) {
-  const dt = Math.min((now - last) / 1000, 0.033);
-  last = now;
-  update(dt);
-  draw();
+function frame(time) {
+  const dt = Math.min(time - last, 100); last = time;
+  if (state === 'play') {
+    acc += dt;
+    while (acc >= DELAY[cfg.speed] && state === 'play') { acc -= DELAY[cfg.speed]; step(); }
+  }
+  draw(state === 'play' || state === 'pause' ? acc / DELAY[cfg.speed] : 1, time);
+  if (state === 'pause') {
+    ctx.fillStyle = '#1a123088'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 40px system-ui'; ctx.textAlign = 'center';
+    ctx.fillText('Paused', canvas.width / 2, canvas.height / 2);
+  }
   requestAnimationFrame(frame);
 }
 
-restart();
-requestAnimationFrame(frame);
+const KEYS = {ArrowUp:[0,-1], w:[0,-1], ArrowDown:[0,1], s:[0,1], ArrowLeft:[-1,0], a:[-1,0], ArrowRight:[1,0], d:[1,0]};
+addEventListener('keydown', e => {
+  const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  if (KEYS[k]) { e.preventDefault(); turn(...KEYS[k]); }
+  else if ((k === 'p' || k === 'Escape') && (state === 'play' || state === 'pause')) state = state === 'play' ? 'pause' : 'play';
+  else if ((k === 'Enter' || k === ' ') && (state === 'menu' || state === 'over')) { e.preventDefault(); start(); }
+});
+let touch;
+addEventListener('pointerdown', e => touch = {x:e.clientX, y:e.clientY});
+addEventListener('pointermove', e => {
+  if (!touch) return;
+  const dx = e.clientX - touch.x, dy = e.clientY - touch.y;
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
+  Math.abs(dx) > Math.abs(dy) ? turn(Math.sign(dx), 0) : turn(0, Math.sign(dy));
+  touch = {x:e.clientX, y:e.clientY};
+});
+addEventListener('pointerup', () => touch = null);
+document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play') state = 'pause'; });
+$('play').onclick = e => { e.target.blur(); start(); };
+$('mute').onclick = e => { muted = !muted; e.currentTarget.textContent = muted ? '🔇' : '🔊'; e.currentTarget.blur(); };
+
+buildMenu(); reset(); requestAnimationFrame(frame);
 </script>
 </body>
 </html>
