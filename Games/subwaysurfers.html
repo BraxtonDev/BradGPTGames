@@ -2,26 +2,57 @@
 <!DOCTYPE html>
 <html>
 <head>
-<title>SUBWAY SURFERS</title>
+<meta charset="UTF-8">
+<title>Subway Surfers</title>
 <style>
-html, body {
-    margin: 0;
-    width: 100%;
-    height: 100%;
-    overflow: hidden;
-}
-iframe {
+* { margin: 0; padding: 0; }
+html, body, iframe {
     width: 100%;
     height: 100%;
     border: none;
+    overflow: hidden;
 }
 </style>
 </head>
 <body>
 
-<iframe
-    src="https://raw.githubusercontent.com/Cra-Z-Gaming/VUSL/refs/heads/main/HTML_Games/subwaysurfershavana.html">
-</iframe>
+<iframe id="player" allow="autoplay; fullscreen; gamepad"></iframe>
+
+<script>
+const RAW_URL = "https://raw.githubusercontent.com/Cra-Z-Gaming/VUSL/refs/heads/main/HTML_Games/subwaysurfershavana.html";
+
+async function launch() {
+    try {
+        const response = await fetch(RAW_URL);
+
+        if (!response.ok) {
+            throw new Error("HTTP " + response.status);
+        }
+
+        let html = await response.text();
+
+        const base = '<base href="' +
+            RAW_URL.substring(0, RAW_URL.lastIndexOf("/") + 1) +
+            '">';
+
+        if (/<head[^>]*>/i.test(html)) {
+            html = html.replace(/<head[^>]*>/i, match => match + base);
+        } else {
+            html = base + html;
+        }
+
+        document.getElementById("player").srcdoc = html;
+
+    } catch (error) {
+        document.body.innerHTML =
+            "<pre style='padding:20px;color:red'>" +
+            "Failed to load GitHub HTML: " + error.message +
+            "</pre>";
+    }
+}
+
+launch();
+</script>
 
 </body>
 </html>
