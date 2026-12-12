@@ -1,269 +1,119 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>3D Tower Stack</title>
+<title>Sky Stack</title>
 <style>
-  html, body { margin: 0; height: 100%; overflow: hidden; background: #9ad0ec; font-family: system-ui, sans-serif; user-select: none; }
-  #ui { position: fixed; top: 16px; left: 0; right: 0; text-align: center; color: #fff; pointer-events: none; text-shadow: 0 2px 6px rgba(0,0,0,.35); }
-  #score { font-size: 56px; font-weight: 700; }
-  #msg { font-size: 20px; opacity: .95; margin-top: 4px; min-height: 26px; }
-  #overlay { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(0,0,0,.45); color: #fff; text-align: center; }
-  #overlay h1 { font-size: 48px; margin: 0 0 8px; }
-  #overlay p { font-size: 18px; margin: 6px 0 20px; }
-  button { font-size: 20px; padding: 12px 28px; border: 0; border-radius: 10px; background: #ffb347; color: #222; cursor: pointer; font-weight: 700; }
-  .hidden { display: none !important; }
+  body{margin:0;height:100vh;overflow:hidden;background:#14162b;touch-action:none;user-select:none;font:600 15px system-ui}
+  canvas{display:block;width:100vw;height:100vh;cursor:pointer}
+  a{position:fixed;top:10px;left:12px;color:#fff;text-decoration:none}
 </style>
-<script type="importmap">
-{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }
-</script>
 </head>
 <body>
-<div id="ui">
-  <div id="score">0</div>
-  <div id="msg">Tap or press Space to drop</div>
-</div>
-<div id="overlay" class="hidden">
-  <h1>Game Over</h1>
-  <p id="final"></p>
-  <button id="restart">Play again</button>
-</div>
+<a href="index.html">&#8592; Games</a>
+<canvas id="c"></canvas>
+<script>
+const c = document.getElementById('c'), g = c.getContext('2d');
+const BH = 24, SIZE = 160, RANGE = 230;
+let W, H, tower, mover, debris, cam, score, combo, state, flash = 0;
+let best = +localStorage.getItem('stack.best') || 0;
 
-<script type="module">
-import * as THREE from 'three';
-
-const H = 0.5;        // block height
-const START = 4;      // size of the base block
-const SWING = 5;      // how far the moving block swings
-
-const scoreEl = document.getElementById('score');
-const msgEl = document.getElementById('msg');
-const overlay = document.getElementById('overlay');
-const finalEl = document.getElementById('final');
-const restartBtn = document.getElementById('restart');
-
-// ---------- Three.js setup ----------
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x9ad0ec);
-scene.fog = new THREE.Fog(0x9ad0ec, 30, 90);
-
-const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.1, 200);
-
-const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-renderer.setSize(innerWidth, innerHeight);
-renderer.shadowMap.enabled = true;
-document.body.appendChild(renderer.domElement);
-
-scene.add(new THREE.HemisphereLight(0xffffff, 0x556677, 1.0));
-const sun = new THREE.DirectionalLight(0xffffff, 1.2);
-sun.position.set(10, 20, 8);
-sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
-Object.assign(sun.shadow.camera, { left: -15, right: 15, top: 15, bottom: -15, near: 1, far: 80 });
-sun.shadow.camera.updateProjectionMatrix();
-scene.add(sun);
-
-const ground = new THREE.Mesh(
-  new THREE.PlaneGeometry(300, 300),
-  new THREE.MeshLambertMaterial({ color: 0x7fb069 })
-);
-ground.rotation.x = -Math.PI / 2;
-ground.position.y = -12;
-ground.receiveShadow = true;
-scene.add(ground);
-
-// ---------- Game state ----------
-const objs = [];      // every block mesh: { mesh, falls, vy, spin }
-let top;              // { c: {x,z}, s: {x,z} } of the topmost placed block
-let mover;            // the block currently swinging
-let level;            // index of the block being placed (1 = first after base)
-let score;            // number of blocks successfully placed
-let phase;            // swing phase
-let combo;
-let gameOver;
-let camY = 0;
-
-const colorFor = n => new THREE.Color().setHSL((n * 0.07) % 1, 0.7, 0.6);
-
-function makeMesh(sx, sy, sz, x, y, z, color) {
-  const mesh = new THREE.Mesh(
-    new THREE.BoxGeometry(sx, sy, sz),
-    new THREE.MeshLambertMaterial({ color })
-  );
-  mesh.position.set(x, y, z);
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
-  scene.add(mesh);
-  const entry = { mesh, falls: false, vy: 0, spin: (Math.random() - 0.5) * 3 };
-  objs.push(entry);
-  return entry;
+function resize() {
+  const d = devicePixelRatio || 1;
+  W = innerWidth; H = innerHeight;
+  c.width = W * d; c.height = H * d; g.setTransform(d, 0, 0, d, 0, 0);
 }
-
-function setBox(mesh, sx, sy, sz, x, y, z) {
-  mesh.geometry.dispose();
-  mesh.geometry = new THREE.BoxGeometry(sx, sy, sz);
-  mesh.position.set(x, y, z);
-}
-
-function spawn() {
-  level++;
-  const axis = level % 2 ? 'x' : 'z';   // alternate swing direction each layer
-  mover = makeMesh(top.s.x, H, top.s.z, top.c.x, level * H, top.c.z, colorFor(level));
-  mover.axis = axis;
-}
-
 function reset() {
-  for (const o of objs) scene.remove(o.mesh);
-  objs.length = 0;
-  top = { c: { x: 0, z: 0 }, s: { x: START, z: START } };
-  makeMesh(START, H, START, 0, 0, 0, colorFor(0));  // base
-  level = 0;
-  score = 0;
-  combo = 0;
-  phase = 0;
-  gameOver = false;
-  camY = 0;
-  spawn();
-  scoreEl.textContent = '0';
-  msgEl.textContent = 'Stack them! Tap or press Space';
-  overlay.classList.add('hidden');
+  tower = [{x:-SIZE/2, z:-SIZE/2, w:SIZE, d:SIZE, y:0}];
+  debris = []; cam = 0; score = 0; combo = 0; state = 'ready'; mover = null;
 }
-
-// A piece of the mover that hangs over the edge: spawn it as falling debris.
-function makeSliver(axis, p0, p1, color) {
-  const len = p1 - p0;
-  const sx = axis === 'x' ? len : top.s.x;
-  const sz = axis === 'z' ? len : top.s.z;
-  const x = axis === 'x' ? (p0 + p1) / 2 : top.c.x;
-  const z = axis === 'z' ? (p0 + p1) / 2 : top.c.z;
-  const e = makeMesh(sx, H, sz, x, level * H, z, color);
-  e.falls = true;
+function spawn() {
+  const top = tower[tower.length - 1], axis = tower.length % 2 ? 'x' : 'z';
+  mover = {x:top.x, z:top.z, w:top.w, d:top.d, y:top.y + 1, axis, dir:1};
+  mover[axis] -= RANGE;
 }
-
 function drop() {
-  if (gameOver || !mover) return;
-
-  const a = mover.axis;
-  const mesh = mover.mesh;
-  const cur = mesh.position[a];
-  const S = top.s[a];
-  const tc = top.c[a];
-
-  // overlap of the moving block with the top block on the swing axis
-  const lo = Math.max(cur - S / 2, tc - S / 2);
-  const hi = Math.min(cur + S / 2, tc + S / 2);
-  const overlap = hi - lo;
-
-  if (overlap <= 0.001) {
-    // missed completely: the block falls and the game ends
-    mover.falls = true;
-    mover.vy = 0;
-    gameOver = true;
-    msgEl.textContent = 'Missed!';
-    showGameOver();
+  if (state === 'over') { reset(); return; }
+  if (state === 'ready') { state = 'play'; spawn(); return; }
+  const top = tower[tower.length - 1], a = mover.axis, s = a === 'x' ? 'w' : 'd';
+  let off = mover[a] - top[a];
+  if (Math.abs(off) >= top[s]) {          // missed completely
+    debris.push({...mover, vy:0}); mover = null; state = 'over';
+    if (score > best) { best = score; localStorage.setItem('stack.best', best); }
     return;
   }
-
-  const perfect = Math.abs(cur - tc) < 0.06;
-  let newC, newS;
-  if (perfect) {
-    newC = tc;
-    newS = S;
-    combo++;
+  const block = {x:mover.x, z:mover.z, w:mover.w, d:mover.d, y:mover.y};
+  if (Math.abs(off) < 5) {                // perfect: snap, and grow back after a streak
+    block[a] = top[a]; combo++; flash = 1;
+    if (combo >= 3) { const grow = Math.min(8, SIZE - block[s]); block[s] += grow; block[a] -= grow / 2; }
   } else {
-    newC = (lo + hi) / 2;
-    newS = overlap;
     combo = 0;
-    // trim: the part outside the overlap falls away
-    const color = mesh.material.color.clone();
-    if (cur - S / 2 < lo - 1e-6) makeSliver(a, cur - S / 2, lo, color);
-    if (cur + S / 2 > hi + 1e-6) makeSliver(a, hi, cur + S / 2, color);
+    block[s] = top[s] - Math.abs(off);
+    block[a] = off > 0 ? mover[a] : top[a];
+    const cut = {...mover, vy:0};
+    cut[s] = Math.abs(off);
+    cut[a] = off > 0 ? top[a] + top[s] : mover[a];
+    debris.push(cut);
   }
-
-  // place the block in its final shape
-  const x = a === 'x' ? newC : top.c.x;
-  const z = a === 'z' ? newC : top.c.z;
-  const sx = a === 'x' ? newS : top.s.x;
-  const sz = a === 'z' ? newS : top.s.z;
-  setBox(mesh, sx, H, sz, x, level * H, z);
-  top = { c: { x, z }, s: { x: sx, z: sz } };
-
-  score++;
-  scoreEl.textContent = score;
-  msgEl.textContent = perfect ? `Perfect! x${combo}` : 'Nice';
-
-  spawn();
+  tower.push(block); score++; spawn();
 }
-
-function showGameOver() {
-  const best = Number(localStorage.getItem('stackBest') || 0);
-  if (score > best) localStorage.setItem('stackBest', String(score));
-  finalEl.textContent = `Score: ${score}   Best: ${Math.max(best, score)}`;
-  overlay.classList.remove('hidden');
+function update(dt) {
+  if (mover) {
+    const top = tower[tower.length - 1], a = mover.axis;
+    mover[a] += mover.dir * Math.min(3 + score * .09, 7.5) * dt;
+    if (mover[a] > top[a] + RANGE) { mover[a] = top[a] + RANGE; mover.dir = -1; }
+    if (mover[a] < top[a] - RANGE) { mover[a] = top[a] - RANGE; mover.dir = 1; }
+  }
+  for (const d of debris) { d.vy += .03 * dt; d.y -= d.vy * dt; }
+  debris = debris.filter(d => d.y > tower.length - 40);
+  cam += ((tower.length - 1) * BH - cam) * Math.min(1, .1 * dt);
+  flash = Math.max(0, flash - .04 * dt);
 }
-
-// ---------- Input ----------
-addEventListener('pointerdown', e => {
-  if (e.target.closest('button')) return;
-  if (!gameOver) drop();
-});
-addEventListener('keydown', e => {
-  if (e.code !== 'Space') return;
-  e.preventDefault();
-  if (gameOver) reset();
-  else drop();
-});
-restartBtn.addEventListener('click', reset);
-
-addEventListener('resize', () => {
-  camera.aspect = innerWidth / innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth, innerHeight);
-});
-
-// ---------- Loop ----------
+function quad(color, pts) {
+  g.fillStyle = color; g.beginPath();
+  pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y));
+  g.closePath(); g.fill();
+}
+function cube(b, scale) {
+  const hue = (200 + b.y * 9) % 360;
+  const p = (x, z, up) => [W / 2 + (x - z) * .866 * scale, H * .58 + ((x + z) * .5 - (b.y * BH + up) + cam) * scale];
+  const {x, z, w, d} = b;
+  quad(`hsl(${hue} 62% 48%)`, [p(x, z+d, BH), p(x+w, z+d, BH), p(x+w, z+d, 0), p(x, z+d, 0)]);
+  quad(`hsl(${hue} 62% 38%)`, [p(x+w, z, BH), p(x+w, z+d, BH), p(x+w, z+d, 0), p(x+w, z, 0)]);
+  quad(`hsl(${hue} 72% 64%)`, [p(x, z, BH), p(x+w, z, BH), p(x+w, z+d, BH), p(x, z+d, BH)]);
+}
+function text(s, y, size) {
+  g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = `800 ${size}px system-ui`;
+  g.shadowColor = '#000a'; g.shadowBlur = 8; g.fillText(s, W / 2, y); g.shadowBlur = 0;
+}
+function draw() {
+  const h = (230 + tower.length * 3) % 360, bg = g.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, `hsl(${h} 45% 16%)`); bg.addColorStop(1, `hsl(${h + 50} 50% 42%)`);
+  g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  const scale = Math.min(1.3, W / 420, H / 600);
+  // pieces that fall behind the tower are drawn before it
+  const behind = d => d.x + d.z < tower[0].x + tower[0].z;
+  debris.filter(behind).forEach(d => cube(d, scale));
+  tower.slice(-35).forEach(b => cube(b, scale));
+  debris.filter(d => !behind(d)).forEach(d => cube(d, scale));
+  if (mover) cube(mover, scale);
+  if (state === 'ready') { text('Sky Stack', H * .2, 48); text('Space / click / tap to drop', H * .2 + 36, 18); }
+  else {
+    text(score, H * .16, 62);
+    if (flash > 0) { g.globalAlpha = flash; text(combo > 1 ? `Perfect x${combo}` : 'Perfect!', H * .16 + 34, 20); g.globalAlpha = 1; }
+    if (state === 'over') { text(`Best ${best}`, H * .16 + 36, 22); text('Tap to play again', H * .86, 20); }
+  }
+}
 let last = performance.now();
-function animate(now) {
-  requestAnimationFrame(animate);
-  const dt = Math.min((now - last) / 1000, 0.05);
-  last = now;
-
-  // swing the moving block back and forth
-  if (!gameOver && mover) {
-    phase += dt * (1.8 + Math.min(level, 30) * 0.07);
-    const other = mover.axis === 'x' ? 'z' : 'x';
-    mover.mesh.position[mover.axis] = top.c[mover.axis] + SWING * Math.sin(phase);
-    mover.mesh.position[other] = top.c[other];
-  }
-
-  // falling debris and missed blocks
-  for (const o of objs) {
-    if (!o.falls) continue;
-    o.vy -= 25 * dt;
-    o.mesh.position.y += o.vy * dt;
-    o.mesh.rotation.x += o.spin * dt;
-    o.mesh.rotation.z += o.spin * dt * 0.5;
-  }
-  for (let i = objs.length - 1; i >= 0; i--) {
-    if (objs[i].mesh.position.y < -40) {
-      scene.remove(objs[i].mesh);
-      objs.splice(i, 1);
-    }
-  }
-
-  // camera follows the tower upward
-  const targetY = Math.max(0, level * H - 2);
-  camY += (targetY - camY) * 0.05;
-  camera.position.set(14, camY + 9, 14);
-  camera.lookAt(0, camY, 0);
-
-  renderer.render(scene, camera);
+function frame(now) {
+  update(Math.min(now - last, 50) / (1000 / 60)); last = now;
+  draw(); requestAnimationFrame(frame);
 }
-
-reset();
-requestAnimationFrame(animate);
+addEventListener('resize', resize);
+addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) drop(); } });
+c.addEventListener('pointerdown', e => { e.preventDefault(); drop(); });
+resize(); reset(); requestAnimationFrame(frame);
 </script>
 </body>
 </html>
