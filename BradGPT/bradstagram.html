@@ -1,4 +1,18 @@
+
 <!DOCTYPE html>
+<html>
+<head>
+<title>HTML File Downloader</title>
+</head>
+<body>
+
+<button onclick="downloadFile()">⬇ Download</button>
+
+<script>
+function downloadFile() {
+
+    // The complete file goes here
+    const fileContent = `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -4364,5 +4378,27 @@ startActivityPolling();
 updateProfileUI();
 refreshFeed().then(() => dmRefreshInbox());
 </script>
+</body>
+</html>
+`;
+
+    // Create downloadable file
+    const blob = new Blob([fileContent], {
+        type: "text/html"
+    });
+
+    // Create download link
+    const url = URL.createObjectURL(blob);
+
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "MyGame.html";
+
+    link.click();
+
+    URL.revokeObjectURL(url);
+}
+</script>
+
 </body>
 </html>
