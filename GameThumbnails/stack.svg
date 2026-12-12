@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300">
+  <defs>
+    <linearGradient id="dusk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#171a3d"/><stop offset="1" stop-color="#8a3f8f"/></linearGradient>
+    <g id="faces"><path d="M-80 0L0 40V68L-80 28Z" fill="#000" opacity=".2"/></g>
+  </defs>
+  <rect width="400" height="300" fill="url(#dusk)"/>
+  <g transform="translate(200 224)">
+    <path d="M-80 0L0 40V76L-80 36Z" fill="#2f86c2"/><path d="M80 0L0 40V76L80 36Z" fill="#256a9b"/><path d="M0-40L80 0 0 40-80 0Z" fill="#69c0ee"/>
+  </g>
+  <g transform="translate(200 196)">
+    <path d="M-80 0L0 40V68L-80 28Z" fill="#3a63c4"/><path d="M80 0L0 40V68L80 28Z" fill="#2e4e9c"/><path d="M0-40L80 0 0 40-80 0Z" fill="#7fa0f0"/>
+  </g>
+  <g transform="translate(200 168)">
+    <path d="M-80 0L0 40V68L-80 28Z" fill="#5a48c2"/><path d="M80 0L0 40V68L80 28Z" fill="#48399b"/><path d="M0-40L80 0 0 40-80 0Z" fill="#9b8cf0"/>
+  </g>
+  <g transform="translate(236 112)">
+    <path d="M-80 0L0 40V68L-80 28Z" fill="#9443bf"/><path d="M80 0L0 40V68L80 28Z" fill="#763599"/><path d="M0-40L80 0 0 40-80 0Z" fill="#ce8bf0"/>
+  </g>
+  <text x="200" y="50" text-anchor="middle" font-family="system-ui,sans-serif" font-size="38" font-weight="800" fill="#fff">Sky Stack</text>
+</svg>

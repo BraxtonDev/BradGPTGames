@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300">
+  <defs><pattern id="sand" width="80" height="80" patternUnits="userSpaceOnUse"><rect width="80" height="80" fill="#f6dcab"/><path d="M40 0h40v40H40zM0 40h40v40H0z" fill="#f0d09a"/></pattern></defs>
+  <rect width="400" height="300" fill="url(#sand)"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M55 240H155V160H75V100H250" stroke="#a8456f" stroke-width="42" transform="translate(0 4)"/>
+    <path d="M55 240H155V160H75V100H250" stroke="#ff7aa8" stroke-width="40"/>
+    <path d="M55 233H155V153H75V93H250" stroke="#ffb3cd" stroke-width="10"/>
+  </g>
+  <path d="M265 100h32l8-7m-8 7l8 7" stroke="#d6284b" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <circle cx="250" cy="100" r="27" fill="#ff7aa8"/>
+  <circle cx="256" cy="87" r="11" fill="#fff"/><circle cx="256" cy="113" r="11" fill="#fff"/>
+  <circle cx="260" cy="87" r="5.5" fill="#2b2140"/><circle cx="260" cy="113" r="5.5" fill="#2b2140"/>
+  <g transform="translate(335 108)">
+    <path d="M0 30C-44 4-26-28 0-12C26-28 44 4 0 30Z" fill="#e8364f"/>
+    <path d="M0-14l-20-9 16-2 4-10 4 10 16 2z" fill="#3f9b4b"/>
+    <g fill="#ffe08a"><circle cx="-12" cy="-3" r="2.5"/><circle cx="11" cy="-1" r="2.5"/><circle cx="0" cy="9" r="2.5"/><circle cx="-5" cy="18" r="2.5"/></g>
+  </g>
+  <rect y="228" x="190" width="200" height="58" rx="14" fill="#3d2f5c"/>
+  <text x="290" y="265" text-anchor="middle" font-family="system-ui,sans-serif" font-size="24" font-weight="800" fill="#fff">Noodle Garden</text>
+</svg>
