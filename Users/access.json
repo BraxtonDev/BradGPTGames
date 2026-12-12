@@ -1,0 +1,9 @@
+{
+  "v": 1,
+  "alg": "PBKDF2-SHA256 / AES-256-GCM",
+  "iter": 600000,
+  "salt": "bd0lSO17jj0GBS6NttGs5Q==",
+  "iv": "nY2obAjc+WV/7Q7i",
+  "ct": "XxkMnscd9GxPdqp+HfxnhViG9cVB+9Geczo6O7XjNwRtJBnSMUit/5KAVzlu7Zw2Y/cBzVfWegypqgOyD0JcztESBwsawboKNSpOCUZourxiks3FCzHtt5uFJBijf6HwgwxS0W8FrrUobb+OwA==",
+  "created": "2026-12-12"
+}
