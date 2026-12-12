@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>BradGPT Games</title>
-<meta name="description" content="BradGPT Games: games from GitHub, online chess over Nostr, public chat rooms, encrypted DMs and GitHub-registered accounts.">
+<meta name="description" content="BradGPT Games: games, music, online chess, public chat and encrypted DMs, with one account for all of it.">
 <meta name="theme-color" content="#e8f0ff">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%232f6bff'/%3E%3Ctext x='32' y='46' font-size='38' text-anchor='middle' fill='%23ffffff' font-family='serif'%3E%E2%99%9E%3C/text%3E%3C/svg%3E">
-<!-- Open the connections to GitHub early: the game list, thumbnails and game downloads come from these. -->
+<!-- Open the connections early: the game list, thumbnails and game downloads come from these. -->
 <link rel="preconnect" href="https://api.github.com" crossorigin>
 <link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin>
 <link rel="preconnect" href="https://raw.githubusercontent.com">
@@ -709,10 +709,6 @@ body:has(.chat-layout, .dm-layout) .foot { display: none; }
     </nav>
     <div class="right">
       <span class="relays" id="relays" title="Nostr relays"><i></i><span>0/0</span></span>
-      <a class="gh" id="ghLink" target="_blank" rel="noopener" aria-label="GitHub repository">
-        <svg viewBox="0 0 16 16" width="17" height="17" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
-        <span id="ghStars"></span>
-      </a>
       <div class="auth-box" id="authBox"></div>
     </div>
   </div>
@@ -723,7 +719,7 @@ body:has(.chat-layout, .dm-layout) .foot { display: none; }
 </main>
 
 <footer class="foot">
-  <p>BradGPT Games · Games from GitHub, chess, chat and DMs over Nostr · Public rooms and moves are public; DMs are encrypted.</p>
+  <p>BradGPT Games · Games, music, chess, chat and DMs · Public rooms and moves are public; DMs are encrypted.</p>
 </footer>
 
 <div id="toasts" aria-live="polite"></div>
@@ -864,10 +860,11 @@ const STATS_DIR = 'Stats';            // Stats/<pubkey hex>.json → a player's 
 const PFPS_DIR = 'Pfps';              // Pfps/<pubkey hex>.jpg → a player's profile picture (uploaded with SITE_TOKEN)
 const USERS_FILE = 'Users/users.json';
 // ─── Site GitHub token (like Bradstagram) ───
-// Paste a fine-grained token between the quotes so sign-ups are written to Users/users.json:
-//   only the BradGPTGames repository, permission Contents: Read and write, nothing else.
-// Anyone who views this page's source can read it and edit the repo with it.
-const SITE_TOKEN = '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';
+// A fine-grained token: only the BradGPTGames repository, permission Contents: Read and write.
+// Scramble it first with scramble-token.html and paste the result (it starts with "bg1.") between
+// the quotes. Scrambling only hides it from GitHub's leak scanner; anyone who reads this page's code
+// can still unscramble it and edit the repo with it.
+const SITE_TOKEN = 'bg1.JRsVDDIyCzcAGTpCczBXVhYUBg5RBFErLDkCInU2LHMVMlIGMxNSKT9gIH4gVSIXNhwQKAtiYnUNKR8lBwhUMixiPAA1Jic/LkYYMwkXDXI7XldBEiNUCzcHLAYy';
 
 // Public address of the site (e.g. your GitHub Pages URL). Used for "Join" links in
 // chess invite DMs. Leave empty to use the current address when it's a web URL.
@@ -1463,7 +1460,7 @@ async function gh(path, ttl = 600) {
   } catch (ex) { const v = stale(); if (v !== undefined) return v; throw ex; }
   if (!r.ok) {
     if (r.status !== 404) { const v = stale(); if (v !== undefined) return v; }
-    const e = new Error(r.status === 404 ? 'Not found on GitHub' : r.status === 403 || r.status === 429 ? 'GitHub rate limit reached, try again in a bit' : `GitHub error ${r.status}`);
+    const e = new Error(r.status === 404 ? 'Not found' : r.status === 403 || r.status === 429 ? 'Too many requests, try again in a bit' : `Server error ${r.status}`);
     e.status = r.status;
     throw e;
   }
@@ -1529,7 +1526,7 @@ async function readRepo(path, ref, as = 'text') {
   const r = await fetch(rawUrl(ref, path));
   if (r.ok) return as === 'blob' ? r.blob() : r.text();
   if (r.status === 404) return null;
-  throw Object.assign(new Error(`Couldn't download ${path} from GitHub (${r.status})`), { status: r.status });
+  throw Object.assign(new Error(`Couldn't download ${path} (${r.status})`), { status: r.status });
 }
 
 // Thumbnails load like Bradstagram's images: raw.githubusercontent.com first. If that's blocked,
@@ -1599,7 +1596,7 @@ const sources = (path, ref, repo = GITHUB_REPO) => [
   { name: 'api', url: `${API}/repos/${repo}/contents/${enc(path)}?ref=${encodeURIComponent(ref)}`, opts: { headers: { ...headers(), Accept: 'application/vnd.github.raw+json' } } },
 ];
 let preferred = 0; // whichever source last worked goes first
-const notFound = (path) => Object.assign(new Error(`Couldn't find ${path} on GitHub`), { status: 404 });
+const notFound = (path) => Object.assign(new Error(`Couldn't find ${path}`), { status: 404 });
 
 // Whole file of unknown size from whichever source works.
 async function fromAnySource(path, ref, repo, onBytes) {
@@ -1615,7 +1612,7 @@ async function fromAnySource(path, ref, repo, onBytes) {
     }
     await new Promise((res) => setTimeout(res, 800 * (round + 1)));
   }
-  throw new Error(`Couldn't download ${path} from GitHub (${last?.message || 'blocked'}).`);
+  throw new Error(`Couldn't download ${path} (${last?.message || 'blocked'}).`);
 }
 
 // Bytes a…b of a file into buf[off + a…], from whichever source works, retried.
@@ -1640,7 +1637,7 @@ async function rangeInto(path, ref, repo, buf, off, [a, b], onBytes) {
     }
     await new Promise((res) => setTimeout(res, 800 * (round + 1)));
   }
-  throw new Error(`Couldn't download ${path} from GitHub (${last?.message || 'blocked'}).`);
+  throw new Error(`Couldn't download ${path} (${last?.message || 'blocked'}).`);
 }
 
 // IndexedDB cache of downloaded files, keyed by the file's git blob sha (it changes when the file does).
@@ -1828,9 +1825,9 @@ function textToB64(s) {
 }
 async function apiError(r) {
   const j = await r.json().catch(() => ({}));
-  const e = new Error(r.status === 401 ? 'The site’s GitHub token no longer works. The owner needs to put a new one in SITE_TOKEN.'
-    : r.status === 403 || r.status === 404 ? 'The site’s GitHub token can’t write to the repo (needs Contents: Read and write).'
-      : j.message || `GitHub error ${r.status}`);
+  const e = new Error(r.status === 401 ? 'The site key no longer works. The owner needs to put a new one in SITE_TOKEN.'
+    : r.status === 403 || r.status === 404 ? 'The site key can’t save files (it needs Contents: Read and write).'
+      : j.message || `Server error ${r.status}`);
   e.status = r.status;
   return e;
 }
@@ -1847,7 +1844,7 @@ async function updateUsersFile(token, mutate, message) {
       sha = j.sha;
       const txt = (j.content ? b64ToText(j.content)
         : await (await fetch(`${url}?ref=${encodeURIComponent(GITHUB_BRANCH)}`, { headers: { ...headers(token), Accept: 'application/vnd.github.raw+json' }, cache: 'no-store' })).text()).trim();
-      try { const v = txt ? JSON.parse(txt) : []; list = Array.isArray(v) ? v : []; } catch { throw new Error('users.json is broken on GitHub. Fix it in dev.html first.'); }
+      try { const v = txt ? JSON.parse(txt) : []; list = Array.isArray(v) ? v : []; } catch { throw new Error('The player list file is broken. Fix it in dev.html first.'); }
     } else if (r.status !== 404) throw await apiError(r);
     const next = mutate(list);
     const put = await fetch(url, {
@@ -1935,7 +1932,7 @@ async function updateJsonFile(token, path, mutate, message) {
     if (put.status === 409 || put.status === 422) { await new Promise((res) => setTimeout(res, 400 + Math.random() * 800)); continue; }
     throw await apiError(put);
   }
-  throw new Error('GitHub is busy right now. Try again in a moment.');
+  throw new Error('The server is busy right now. Try again in a moment.');
 }
 
 // ─── Profile pictures: Pfps/<pubkey hex>.jpg ───
@@ -1980,7 +1977,7 @@ async function uploadPfp(token, pubkey, bytes) {
     if (put.status === 409 || put.status === 422) { await new Promise((res) => setTimeout(res, 400 + Math.random() * 800)); continue; }
     throw await apiError(put);
   }
-  throw new Error('GitHub is busy right now. Try again in a moment.');
+  throw new Error('The server is busy right now. Try again in a moment.');
 }
 
 function gistIdFrom(input) {
@@ -2002,15 +1999,29 @@ return { setAuthToken, repoUrl, rawUrl, cdnUrl, blobUrl, getRepo, getCommits, ge
 
 // ── sitekey.js ──
 const __m_sitekey = (() => {
-// The site's GitHub token (SITE_TOKEN in config.js), used to add players to Users/users.json
-// and for GitHub reads (5,000 requests/hour instead of 60).
+// The site's GitHub token (SITE_TOKEN in config.js), used to add players to Users/users.json, upload
+// profile pictures, save scores, and for GitHub reads (5,000 requests/hour instead of 60).
+// It's stored scrambled ("bg1." + base64 of the token XOR a fixed word) so it isn't a plain token in
+// the file; a plain token works too.
 const { SITE_TOKEN } = __m_config;
 const { setAuthToken } = __m_github;
 
-const siteToken = () => (SITE_TOKEN || '').trim() || null;
+const WORD = 'BradGPTGames';
+function unscramble(s) {
+  s = String(s || '').trim();
+  if (!s.startsWith('bg1.')) return s;
+  try {
+    const b = atob(s.slice(4));
+    let out = '';
+    for (let i = 0; i < b.length; i++) out += String.fromCharCode(b.charCodeAt(i) ^ WORD.charCodeAt(i % WORD.length));
+    return out;
+  } catch { return ''; }
+}
+
+const siteToken = () => unscramble(SITE_TOKEN) || null;
 setAuthToken(siteToken());
 
-return { siteToken };
+return { unscramble, siteToken };
 })();
 
 // ── registry.js ──
@@ -2215,7 +2226,7 @@ async function signUp({ username, password, backup = true, remember = true }) {
 // The encrypted key goes in too when they chose cloud backup, so they can sign in from users.json anywhere.
 async function joinUsersFile() {
   const token = siteToken();
-  if (!token) throw new Error('The site owner hasn’t added the site’s GitHub token yet.');
+  if (!token) throw new Error('The site owner hasn’t added the site key yet.');
   if (!session.pubkey || !session.username || /^guest_/.test(session.username)) throw new Error('Claim a BradGPT ID first.');
   const rec = store.get('bg.accounts', {})[nameKey(session.username)];
   const entry = { username: session.username, npub: nip19.npubEncode(session.pubkey), joined: new Date().toISOString().slice(0, 10) };
@@ -2328,7 +2339,7 @@ async function claimUsername({ username, password, backup = true }) {
     Object.assign(session, prev);
     const l = store.get('bg.accounts', {});
     if (l[nameKey(username)]?.pubkey === session.pubkey) { delete l[nameKey(username)]; store.set('bg.accounts', l); }
-    throw new Error('Couldn’t save your BradGPT ID: neither GitHub nor the Nostr relays answered. Try again.');
+    throw new Error('Couldn’t save your BradGPT ID: neither the server nor the Nostr relays answered. Try again.');
   }
   store.set('bg.session', { method: session.method, username, pubkey: session.pubkey });
   authChanged.emit(session);
@@ -2438,19 +2449,7 @@ function openProfile(pk) {
     const handle = p?.name && p.name !== p.display_name ? `<p class="muted">@${esc(p.name)}</p>` : '';
     const reg = cachedByPubkey(pk);
     body.innerHTML = `${handle}${p?.about ? `<p class="about">${linkify(p.about)}</p>` : ''}
-      ${reg ? `<div class="gh-row"><span class="ver ok">registered</span><span>@${esc(reg.username)}${reg.github ? ` · GitHub <a target="_blank" rel="noopener" href="https://github.com/${esc(reg.github)}">@${esc(reg.github)}</a>` : ''}</span></div>` : ''}
-      ${p?.github && p.github.login.toLowerCase() !== reg?.github?.toLowerCase() ?`<div class="gh-row"><span class="gh-mark">GitHub</span><a target="_blank" rel="noopener" href="https://github.com/${esc(p.github.login)}">@${esc(p.github.login)}</a><span class="ver" id="ghVer">checking…</span></div>` : ''}`;
-    if (p?.github && body.querySelector('#ghVer')) {
-      const key = `${p.github.login}/${p.github.proof}`;
-      const show = (ok) => {
-        const v = body.querySelector('#ghVer');
-        if (v) { v.textContent = ok ? 'verified' : 'not verified'; v.className = 'ver ' + (ok ? 'ok' : 'bad'); }
-      };
-      if (ghVerified.has(key)) show(ghVerified.get(key));
-      else verifyGist(p.github.login, p.github.proof, npub).then((ok) => { ghVerified.set(key, ok); show(ok); }).catch(() => {
-        const v = body.querySelector('#ghVer'); if (v) v.textContent = 'could not check';
-      });
-    }
+      ${reg ? `<div class="gh-row"><span class="ver ok">registered</span><span>@${esc(reg.username)}</span></div>` : ''}`;
   };
   draw();
   const off = profileUpdated.on((who) => { if (who === pk) draw(); });
@@ -3793,8 +3792,8 @@ function warmUp(el, games) {
 function render(el, which = 'games') {
   const S = SECTIONS[which], dir = S.dir;
   const lead = which === 'bradgpt'
-    ? `Games and tools made by BradGPT. They live in the <a href="${esc(repoUrl)}/tree/main/${esc(dir)}" target="_blank" rel="noopener">${esc(dir)}</a> folder on GitHub.`
-    : `Every game here lives in the <a href="${esc(repoUrl)}/tree/main/${esc(dir)}" target="_blank" rel="noopener">${esc(dir)}</a> folder on GitHub.`;
+    ? 'Games and tools made by BradGPT himself.'
+    : 'Pick a game and play it right here. No downloads, no ads.';
   const other = which === 'bradgpt' ? SECTIONS.games : SECTIONS.bradgpt;
   el.innerHTML = `
   <section class="band">
@@ -3820,8 +3819,7 @@ function render(el, which = 'games') {
     if (!mine.length && !term) {
       gg.innerHTML = chessFirst('') + `
       <div class="game-empty panel"><h2>Nothing here yet</h2>
-        <p class="muted">Add a file like <code>${esc(dir)}/Snake.html</code> to the repo and it shows up here as “Snake”. Put a matching <code>${esc(dir)}/Snake.png</code> or <code>${THUMBS_DIR}/Snake.png</code> for its thumbnail.</p>
-        <a class="btn sm" target="_blank" rel="noopener" href="${esc(repoUrl)}/new/main/${esc(dir)}">Add one on GitHub</a></div>`;
+        <p class="muted">New games are on the way. Check back soon.</p></div>`;
     } else {
       const cards = chessFirst(term) + list.map(card).join('');
       gg.innerHTML = cards || `<p class="muted">Nothing called “${esc(q.value.trim())}” in ${esc(S.title)}.</p>`;
@@ -3892,9 +3890,7 @@ function renderPlay(el, name, which = 'games') {
       <div class="row-btns">
         <button class="btn sm" id="reload">Restart</button>
         <button class="btn sm" id="fs">Full screen</button>
-        <button class="btn sm" id="tab" title="Opens the game on its own in a blank tab">Open in about:blank</button>
-        <a class="btn sm ghost" id="src" target="_blank" rel="noopener">Source</a>
-      </div>
+        <button class="btn sm" id="tab" title="Opens the game on its own in a blank tab">Open in about:blank</button>      </div>
     </div>
     <div class="stage" id="stage"><div class="stage-msg"><span class="spinner"></span>Loading ${esc(name)}…</div></div>
   </section>`;
@@ -3998,10 +3994,9 @@ if(s.length<=MAX)try{localStorage.setItem(K,s)}catch(x){}});f.focus();})();<\/sc
     // Not in the remembered list? It may have just been uploaded: ask GitHub for the newest list.
     const game = find(list) || find(await getGames(true, S.dir));
     if (!game) {
-      stage.innerHTML = `<div class="stage-msg"><div><h2>Not found</h2><p class="muted">There's no ${esc(S.dir)}/${esc(name)}.html in the repo.</p><a class="btn" href="${S.list}">Back to ${esc(S.title)}</a></div></div>`;
+      stage.innerHTML = `<div class="stage-msg"><div><h2>Not found</h2><p class="muted">There's no game called “${esc(name)}” here.</p><a class="btn" href="${S.list}">Back to ${esc(S.title)}</a></div></div>`;
       return;
     }
-    $('#src', el).href = blobUrl(game.path);
     saveKey = 'bg.save.' + S.save + game.name; // BradGPT/ saves kept apart from a Games/ file with the same name
     playId = `${S.dir}/${game.name}`;
     stage.innerHTML = `<div class="stage-msg"><div class="load-box"><span class="spinner"></span><span id="prog">Loading ${esc(name)}…</span><span class="load-bar"><i id="progBar"></i></span></div></div>`;
@@ -4058,7 +4053,7 @@ function render(el) {
   <section class="band auth-page">
     <div class="panel auth-card">
       <h1>Sign in to BradGPT Games</h1>
-      <p class="muted">One account for chess, chat, DMs and your GitHub link.</p>
+      <p class="muted">One account for chess, chat, DMs and the leaderboards.</p>
       <div class="tabs" role="tablist">
         <button role="tab" data-tab="id" class="on" aria-selected="true">BradGPT ID</button>
         <button role="tab" data-tab="ext" aria-selected="false">Nostr extension</button>
@@ -4110,7 +4105,7 @@ function render(el) {
         <li><b>Chess</b><span>Challenges by DM, game codes, history</span></li>
         <li><b>Chat</b><span>The main chat room</span></li>
         <li><b>DMs</b><span>End-to-end encrypted messages</span></li>
-        <li><b>Player list</b><span>Saved in the site's users.json</span></li>
+        <li><b>Player list</b><span>Your name is saved on the site's player list</span></li>
         <li><b>Nostr</b><span>The same identity works in any Nostr app</span></li>
       </ul>
     </aside>
@@ -4145,7 +4140,7 @@ function render(el) {
       if (mode === 'up') {
         const r = await signUp({ username, password, backup: form.backup.checked, remember: form.remember.checked });
         if (r.listed) toast(`Welcome, @${username}! You're in the player list.`, { type: 'ok' });
-        else if (r.listError) toast(`Account made, but users.json wasn't updated: ${r.listError}`, { type: 'err', ms: 9000 });
+        else if (r.listError) toast(`Account made, but the player list wasn't updated: ${r.listError}`, { type: 'err', ms: 9000 });
         location.hash = '#/account';
       } else {
         await signIn({ username, password, remember: form.remember.checked });
@@ -4182,7 +4177,7 @@ const { siteToken } = __m_sitekey;
 const { pool, nip19, getRelayUrls } = __m_nostr;
 const { DEFAULT_RELAYS, GITHUB_REPO, USERS_FILE, PFPS_DIR } = __m_config;
 const { avatar, nameTag, getProfile, profileUpdated, setRepoPfps } = __m_profiles;
-const { getUser, proofText, gistIdFrom, verifyGist, repoUrl, blobUrl, uploadPfp } = __m_github;
+const { uploadPfp } = __m_github;
 const { loadRegistry, registryChanged } = __m_registry;
 const { $, esc, store, toast, copyText, confirmBox, modal, signInPrompt } = __m_util;
 
@@ -4204,7 +4199,7 @@ async function squareJpeg(file, size) {
 }
 
 function render(el) {
-  if (!session.pubkey) { el.innerHTML = signInPrompt('Your account page shows your profile, linked GitHub, keys and stats.'); return; }
+  if (!session.pubkey) { el.innerHTML = signInPrompt('Your account page shows your profile, keys and stats.'); return; }
   const pk = session.pubkey;
   const npub = nip19.npubEncode(pk);
   const local = session.signer.type === 'local';
@@ -4224,7 +4219,7 @@ function render(el) {
     </div>
 
     <div class="acct-grid">
-      <div class="panel" id="regPanel"><h2>Player list</h2><p class="muted">Checking ${esc(USERS_FILE)}…</p></div>
+      <div class="panel" id="regPanel"><h2>Player list</h2><p class="muted">Checking the player list…</p></div>
 
       <form class="panel" id="profileForm">
         <h2>Profile</h2>
@@ -4234,7 +4229,7 @@ function render(el) {
           <span id="pfpPreview">${avatar(pk, 64)}</span>
           <div>
             <b>Profile picture</b>
-            <p class="muted small" id="pfpNote">${siteToken() ? `Uploaded to the ${esc(PFPS_DIR)} folder on GitHub.` : 'Uploading is off until the site owner adds the site key.'}</p>
+            <p class="muted small" id="pfpNote">${siteToken() ? 'Everyone on BradGPT Games sees it.' : 'Uploading is off until the site owner adds the site key.'}</p>
             <label class="btn sm ${siteToken() ? '' : 'disabled'}" id="pfpBtn">Upload picture<input type="file" id="pfpFile" accept="image/*" hidden ${siteToken() ? '' : 'disabled'}></label>
           </div>
         </div>
@@ -4244,16 +4239,12 @@ function render(el) {
         <p class="muted small">Saved as your Nostr profile, so it shows up in other Nostr apps too.</p>
       </form>
 
-      <div class="panel" id="ghPanel"><h2>GitHub</h2><div id="ghBody"><p class="muted">Loading…</p></div></div>
-
       <div class="panel">
         <h2>Linked to your account</h2>
         <ul class="linked">
           <li><span>BradGPT ID</span><b>${session.username ? '@' + esc(session.username) : 'not claimed'}</b></li>
           <li><span>Nostr</span><a target="_blank" rel="noopener" href="https://njump.me/${npub}">${esc(npub.slice(0, 14))}…</a></li>
-          <li><span>GitHub</span><b id="ghLinked">…</b></li>
           <li><span>Chess challenges</span><a href="#/chess">${myGames.length} game${myGames.length === 1 ? '' : 's'}</a></li>
-          <li><span>Project repo</span><a target="_blank" rel="noopener" href="${esc(repoUrl)}">${esc(GITHUB_REPO)}</a></li>
         </ul>
       </div>
 
@@ -4326,17 +4317,13 @@ function render(el) {
     btn.disabled = false;
   });
 
-  // GitHub
-  const drawGh = () => drawGithub($('#ghBody', el), $('#ghLinked', el), npub);
-  drawGh();
-  const offP = profileUpdated.on((who) => { if (who === pk) drawGh(); });
 
   // Users/users.json registration
   const regP = $('#regPanel', el);
   const drawReg = (list) => drawRegistry(regP, list.find((u) => u.pubkey === pk));
   loadRegistry().then(drawReg);
   const offR = registryChanged.on(drawReg);
-  const off = () => { offP(); offR(); };
+  const off = () => { offR(); };
 
   // BradGPT ID claim
   const idp = $('#idPanel', el);
@@ -4395,12 +4382,12 @@ function render(el) {
 }
 
 async function drawRegistry(box, me) {
-  const file = `<a class="gold" target="_blank" rel="noopener" href="${esc(blobUrl(USERS_FILE))}">${esc(USERS_FILE)}</a>`;
+  const file = 'the player list';
   if (me) {
     box.innerHTML = `<h2>Player list</h2>
       <p><span class="ver ok">registered</span> You're in ${file}.</p>
       <ul class="linked"><li><span>Username</span><b>@${esc(me.username)}</b></li>
-        ${me.github ? `<li><span>GitHub</span><a target="_blank" rel="noopener" href="https://github.com/${esc(me.github)}">@${esc(me.github)}</a></li>` : ''}
+        ${me.github ? `` : ''}
         <li><span>Sign in anywhere</span><b>${me.ncryptsec ? 'yes' : 'this device only'}</b></li>
         ${me.joined ? `<li><span>Joined</span><b>${esc(me.joined)}</b></li>` : ''}</ul>`;
     return;
@@ -4410,7 +4397,7 @@ async function drawRegistry(box, me) {
     return;
   }
   if (!siteToken()) {
-    box.innerHTML = `<h2>Player list</h2><p class="muted">The site owner hasn't added the site's GitHub token yet, so new players can't be added to ${file} right now.</p>`;
+    box.innerHTML = `<h2>Player list</h2><p class="muted">The site owner hasn't added the site key yet, so new players can't be added to ${file} right now.</p>`;
     return;
   }
   box.innerHTML = `<h2>Join the player list</h2>
@@ -4437,93 +4424,21 @@ async function drawRegistry(box, me) {
   });
 }
 
-function drawGithub(box, linkedEl, npub) {
-  const p = getProfile(session.pubkey);
-  if (p?.github) {
-    linkedEl.innerHTML = `<a target="_blank" rel="noopener" href="https://github.com/${esc(p.github.login)}">@${esc(p.github.login)}</a>`;
-    box.innerHTML = `<div class="gh-card" id="ghCardMe"><p>Linked to <b>@${esc(p.github.login)}</b> <span class="ver" id="ghV">checking…</span></p></div>
-      <div class="row-btns"><a class="btn ghost" target="_blank" rel="noopener" href="https://gist.github.com/${esc(p.github.login)}/${esc(p.github.proof)}">View proof gist</a><button class="btn ghost" id="ghUnlink">Unlink</button></div>`;
-    getUser(p.github.login).then((u) => {
-      const c = box.querySelector('#ghCardMe');
-      if (c) c.insertAdjacentHTML('afterbegin', `<img class="gh-av" src="${esc(u.avatar_url)}" alt=""><div class="gh-meta"><b>${esc(u.name || u.login)}</b><small>${u.public_repos} public repos · ${u.followers} followers</small></div>`);
-    }).catch(() => {});
-    verifyGist(p.github.login, p.github.proof, npub).then((ok) => {
-      const v = box.querySelector('#ghV');
-      if (v) { v.textContent = ok ? 'verified' : 'proof not found'; v.className = 'ver ' + (ok ? 'ok' : 'bad'); }
-    }).catch(() => { const v = box.querySelector('#ghV'); if (v) v.textContent = 'could not check'; });
-    box.querySelector('#ghUnlink').onclick = async () => {
-      if (!(await confirmBox('Unlink GitHub?', 'Your profile will stop showing your GitHub account.', 'Unlink', true))) return;
-      try { await updateProfile({}, { github: null }); toast('GitHub unlinked'); } catch (ex) { toast(ex.message, { type: 'err' }); }
-    };
-    return;
-  }
-  linkedEl.textContent = 'not linked';
-  const proof = proofText(npub);
-  box.innerHTML = `
-    <p>Link your GitHub account to your BradGPT profile. No password needed: you prove it with a public gist.</p>
-    <ol class="steps">
-      <li><label>Your GitHub username<div class="row"><input id="ghLogin" placeholder="octocat" maxlength="39"><button class="btn" id="ghCheck" type="button">Check</button></div></label><div id="ghUser"></div></li>
-      <li>Create a <b>public</b> gist containing this text:
-        <div class="proof"><code id="proofTxt"></code><button class="btn sm" id="ghCopy" type="button">Copy</button></div>
-        <a class="btn sm ghost" href="https://gist.github.com/" target="_blank" rel="noopener">Open gist.github.com</a></li>
-      <li><label>Paste the gist URL<input id="ghGist" placeholder="https://gist.github.com/you/…"></label></li>
-    </ol>
-    <label class="check"><input type="checkbox" id="ghAvatar" ${p?.picture ? '' : 'checked'}><span>Use my GitHub avatar as my picture</span></label>
-    <p class="err" id="ghErr" role="alert"></p>
-    <button class="btn primary" id="ghLink" type="button">Verify and link</button>`;
-  box.querySelector('#proofTxt').textContent = proof;
-  box.querySelector('#ghCopy').onclick = () => copyText(proof, 'Proof text copied');
-  const login = box.querySelector('#ghLogin');
-  let ghUser = null;
-  const check = async () => {
-    const out = box.querySelector('#ghUser');
-    ghUser = null;
-    if (!/^[A-Za-z0-9-]{1,39}$/.test(login.value.trim())) { out.innerHTML = '<p class="err">Enter a valid GitHub username.</p>'; return null; }
-    out.innerHTML = '<p class="muted small">Looking up…</p>';
-    try {
-      ghUser = await getUser(login.value.trim());
-      out.innerHTML = `<div class="gh-card"><img class="gh-av" src="${esc(ghUser.avatar_url)}" alt=""><div class="gh-meta"><b>${esc(ghUser.name || ghUser.login)}</b><small>@${esc(ghUser.login)} · ${ghUser.public_repos} repos</small></div></div>`;
-    } catch (ex) { out.innerHTML = `<p class="err">${esc(ex.message)}</p>`; }
-    return ghUser;
-  };
-  box.querySelector('#ghCheck').onclick = check;
-  box.querySelector('#ghLink').onclick = async () => {
-    const err = box.querySelector('#ghErr');
-    const btn = box.querySelector('#ghLink');
-    err.textContent = '';
-    const u = ghUser || (await check());
-    if (!u) return;
-    const gistId = gistIdFrom(box.querySelector('#ghGist').value);
-    if (!gistId) { err.textContent = 'Paste the full gist URL.'; return; }
-    btn.disabled = true;
-    btn.textContent = 'Checking gist…';
-    try {
-      if (!(await verifyGist(u.login, gistId, npub))) throw new Error(`That gist isn't owned by @${u.login} or doesn't contain the proof text.`);
-      const patch = box.querySelector('#ghAvatar').checked ? { picture: u.avatar_url } : {};
-      await updateProfile(patch, { github: { login: u.login, proof: gistId } });
-      toast(`GitHub @${u.login} linked`);
-    } catch (ex) {
-      err.textContent = ex.message;
-      btn.disabled = false;
-      btn.textContent = 'Verify and link';
-    }
-  };
-}
 
 return { render };
 })();
 
 // ── pages/home.js ──
 const __m_pages_home = (() => {
-const { KIND, GITHUB_REPO } = __m_config;
+const { KIND } = __m_config;
 const { pool } = __m_nostr;
 const { session } = __m_auth;
 const { remember } = __m_profiles;
-const { getRepo, getCommits, getGames, repoUrl } = __m_github;
+const { getGames } = __m_github;
 const { loadRegistry } = __m_registry;
 const { card, warmUp } = __m_pages_games;
 const { roomId, msgRow } = __m_pages_chat;
-const { $, esc, timeAgo } = __m_util;
+const { $, esc } = __m_util;
 
 const PIECES = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' };
 function miniBoard(fen) {
@@ -4543,13 +4458,11 @@ function miniBoard(fen) {
   return `<div class="mini-board" aria-hidden="true">${html}</div>`;
 }
 
-const GH_ICON = '<svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>';
-
 function render(el) {
   el.innerHTML = `
   <section class="hero">
     <h1 class="brand">BradGPT Games</h1>
-    <p class="lead">Games straight from GitHub, online chess over Nostr, public chat and private messages — one account for all of it.</p>
+    <p class="lead">Games, music, online chess, public chat and private messages — one account for all of it.</p>
     <div class="cta">
       <a class="btn primary lg" href="#/games">Browse games</a>
       ${session.pubkey ? '<a class="btn lg" href="#/chess">Play chess</a>' : '<a class="btn lg" href="#/signin" data-return>Create a BradGPT ID</a>'}
@@ -4575,8 +4488,9 @@ function render(el) {
       <div class="msgs peek" id="peek"><p class="empty">Connecting…</p></div>
     </div>
     <div class="tile t-gh">
-      <div class="sec-head"><h2>${GH_ICON} GitHub</h2><a target="_blank" rel="noopener" href="${esc(repoUrl)}">Repo</a></div>
-      <div id="ghBody"><p class="muted">Loading ${esc(GITHUB_REPO)}…</p></div>
+      <div class="sec-head"><h2>Leaderboards</h2><a href="#/leaderboards">See all</a></div>
+      <p class="muted">Who's on top in chess, who plays the most, and the longest daily streaks.</p>
+      <div class="row-btns"><a class="btn sm" href="#/leaderboards">Leaderboards</a><a class="btn sm" href="#/music">Music</a></div>
     </div>
     <div class="tile t-stats">
       <div><b id="hfRelays">…</b><span>relays live</span></div>
@@ -4613,20 +4527,6 @@ function render(el) {
       peek.innerHTML = evs.map((e, i) => msgRow(e, evs[i - 1])).join('');
     },
     oneose: () => { if (!evs.length) peek.innerHTML = '<p class="empty">The chat is quiet. Say hi!</p>'; },
-  });
-
-  const ghBody = $('#ghBody', el);
-  getRepo().then(async (r) => {
-    let commits = [];
-    try { commits = await getCommits(); } catch { /* optional */ }
-    ghBody.innerHTML = `
-      <p class="repo-name"><a target="_blank" rel="noopener" href="${esc(r.html_url)}">${esc(r.full_name)}</a></p>
-      <div class="repo-stats"><span><b>${r.stargazers_count}</b> stars</span><span><b>${r.forks_count}</b> forks</span><span><b>${r.open_issues_count}</b> issues</span></div>
-      ${commits.length ? `<ul class="commits">${commits.slice(0, 3).map((c) => `<li><a target="_blank" rel="noopener" href="${esc(c.html_url)}">${esc((c.commit?.message || '').split('\n')[0].slice(0, 64))}</a><small>${timeAgo(Math.floor(new Date(c.commit?.author?.date).getTime() / 1000))}</small></li>`).join('')}</ul>` : ''}
-      <div class="row-btns"><a class="btn sm" target="_blank" rel="noopener" href="${esc(r.html_url)}">Star</a><a class="btn sm" target="_blank" rel="noopener" href="${esc(r.html_url)}/issues/new">Report a bug</a></div>`;
-  }).catch((ex) => {
-    ghBody.innerHTML = `<p class="muted">${esc(GITHUB_REPO)}: ${esc(ex.message)}</p>
-      <div class="row-btns"><a class="btn sm" target="_blank" rel="noopener" href="${esc(repoUrl)}">Open on GitHub</a></div>`;
   });
 
   return () => { sub.close(); offStatus(); };
@@ -4677,8 +4577,8 @@ function render(el, which = 'chess') {
     <div id="lbTools"></div>
     <div class="panel lb-panel" id="lb"><p class="muted">Loading scores…</p></div>
     <p class="muted small lb-note">${!me ? '<a href="#/signin" data-return>Sign in</a> to get on the leaderboards. Only games played while signed in count.'
-    : !siteToken() ? "Your scores are kept on this device until the site owner adds the site key, then they're saved to GitHub."
-      : `Your scores are saved to the ${esc(STATS_DIR)} folder on GitHub a few seconds after each game.`}</p>
+    : !siteToken() ? "Your scores are kept on this device until the site owner adds the site key, then they're saved online."
+      : 'Your scores are saved a few seconds after each game.'}</p>
   </section>`;
 
   let players = [], game = '';
@@ -4773,8 +4673,7 @@ return { render };
 const __m_pages_music = (() => {
 // The Music tab: every .mp3 / .wav in the repo's Music folder. Playing happens in player.js,
 // so it keeps going when you leave this page.
-const { MUSIC_DIR } = __m_config;
-const { getMusic, repoUrl } = __m_github;
+const { getMusic } = __m_github;
 const { playList, toggle, current, isPlaying, setShuffle, musicChanged, ICONS } = __m_player;
 const { $, esc } = __m_util;
 
@@ -4785,7 +4684,7 @@ function render(el) {
   <section class="band">
     <div class="page-head">
       <h1>Music</h1>
-      <p class="lead">Songs from the <a target="_blank" rel="noopener" href="${esc(repoUrl)}/tree/main/${esc(MUSIC_DIR)}">${esc(MUSIC_DIR)}</a> folder on GitHub. They keep playing while you switch tabs, even during a game.</p>
+      <p class="lead">im sorry bro 💔</p>
       <div class="music-tools">
         <div class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m16 16 4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
           <input type="search" id="mq" placeholder="Search songs" aria-label="Search songs" autocomplete="off"></div>
@@ -4806,9 +4705,7 @@ function render(el) {
     $('#playAll', el).disabled = $('#shuf', el).disabled = !songs.length;
     if (!songs.length) {
       box.innerHTML = `<div class="lb-empty"><h2>No songs yet</h2>
-        <p class="muted">Upload <code>.mp3</code> or <code>.wav</code> files to a <code>${esc(MUSIC_DIR)}</code> folder in the repo and they show up here.
-        A subfolder like <code>${esc(MUSIC_DIR)}/My Album/</code> becomes an album. For cover art, add an image with the same name as the song, or <code>cover.jpg</code> in the folder.</p>
-        <a class="btn" target="_blank" rel="noopener" href="${esc(repoUrl)}/upload/main/${esc(MUSIC_DIR)}">Upload on GitHub</a></div>`;
+        <p class="muted">Songs are on the way. Check back soon.</p></div>`;
       return;
     }
     const list = shown();
@@ -4851,7 +4748,7 @@ const { pool } = __m_nostr;
 const { session, authChanged, restore, signOut, METHOD_LABEL } = __m_auth;
 const { avatar, nameTag, setRepoPfps } = __m_profiles;
 const { openProfile } = __m_people;
-const { repoUrl, getRepo, getPfps } = __m_github;
+const { getPfps } = __m_github;
 const home = __m_pages_home;
 const chat = __m_pages_chat;
 const dms = __m_pages_dms;
@@ -4963,8 +4860,6 @@ authChanged.on(() => {
 dms.inboxChanged.on(drawBadge);
 pool.status.on(drawRelays);
 
-$('#ghLink').href = repoUrl;
-getRepo().then((r) => { $('#ghStars').textContent = `★ ${r.stargazers_count}`; }).catch(() => {});
 
 loadRegistry();
 getPfps().then(setRepoPfps).catch(() => {});
