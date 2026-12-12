@@ -1,1 +1,67 @@
-https://raw.githubusercontent.com/Cra-Z-Gaming/VUSL/refs/heads/main/HTML_Games/escaperoad2.html
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Game</title>
+</head>
+<body>
+<p style="font-family:Arial;text-align:center">Loading game...</p>
+
+<script>
+const GAME_URL =
+"https://raw.githubusercontent.com/Cra-Z-Gaming/VUSL/refs/heads/main/HTML_Games/escaperoad2.html";
+
+async function launchGame() {
+    try {
+        const response = await fetch(GAME_URL, {
+            cache: "no-store"
+        });
+
+        if (!response.ok) {
+            throw new Error("Download failed: " + response.status);
+        }
+
+        let html = await response.text();
+
+        // Fix relative asset paths
+        const base = '<base href="' +
+            new URL(".", GAME_URL).href + '">';
+
+        if (/<head[^>]*>/i.test(html)) {
+            html = html.replace(
+                /<head[^>]*>/i,
+                match => match + base
+            );
+        } else {
+            html = base + html;
+        }
+
+        // Keep the loader title
+        html = html.replace(
+            /<title[^>]*>[\s\S]*?<\/title>/i,
+            "<title>Game</title>"
+        );
+
+        // Copy downloaded HTML into this page and execute it
+        document.open();
+        document.write(html);
+        document.close();
+
+        document.title = "Game";
+
+    } catch (error) {
+        document.body.innerHTML = `
+            <div style="font-family:Arial;text-align:center;margin-top:20vh">
+                <h2>Unable to load game</h2>
+                <p>${error.message}</p>
+                <button onclick="location.reload()">Retry</button>
+            </div>
+        `;
+    }
+}
+
+launchGame();
+</script>
+</body>
+</html>
