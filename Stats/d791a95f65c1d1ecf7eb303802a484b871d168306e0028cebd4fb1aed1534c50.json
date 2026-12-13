@@ -19,7 +19,7 @@
     "BradGPT/bradgpt-v120-delta": 1,
     "Games/fnaf": 1,
     "BradGPT/calculator": 1,
-    "BradGPT/fileconverter": 1,
+    "BradGPT/fileconverter": 2,
     "BradGPT/BradGPT Pixel": 1,
     "Games/snake": 1,
     "Games/blockeatblock": 2,
@@ -39,7 +39,7 @@
     "longest": 2,
     "last": "2026-12-13"
   },
-  "total": 40,
+  "total": 41,
   "name": "BradGPT",
-  "updated": "2026-12-13T16:32:22.932Z"
+  "updated": "2026-12-13T16:34:39.941Z"
 }
