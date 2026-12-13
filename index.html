@@ -186,22 +186,23 @@ label > input, label > textarea, label > .row { margin-top: 7px; }
 #nav a.on svg { color: var(--accent); }
 #nav .nav-short { display: none; }
 /* Six tabs: big screens get a wider top bar; laptop-size screens drop the tab icons, then other extras, so nothing overlaps. */
-@media (min-width: 1361px) { .top-inner { max-width: 1290px; } }
+@media (min-width: 1461px) { .top-inner { max-width: 1420px; } }
 @media (min-width: 761px) { #nav a { flex: none; } }
-@media (min-width: 761px) and (max-width: 1360px) {
+@media (min-width: 761px) and (max-width: 1460px) {
   #nav a svg { display: none; }
   #nav a { padding: 8px 13px; }
 }
 @media (min-width: 761px) and (max-width: 1100px) {
   .relays, .me-name, .gh span { display: none; }
-  #nav a { padding: 8px 10px; font-size: 14px; }
+  #nav a { padding: 8px 9px; font-size: 14px; }
+}
+@media (min-width: 761px) and (max-width: 1180px) {
+  #nav .nav-long { display: none; } /* Leaders, Sounds, DMs */
+  #nav .nav-short { display: inline; }
 }
 @media (min-width: 761px) and (max-width: 940px) {
   .logo-text { display: none; }
-  #nav .nav-long { display: none; }
-  #nav .nav-short { display: inline; }
-  #nav .nav-long.nav-m { display: inline; } /* "Messages" still fits here */
-  #nav .nav-short.nav-m { display: none; }
+  #nav a { padding: 7px 8px; font-size: 13.5px; }
 }
 .badge { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 11px; font-weight: 700; display: inline-grid; place-items: center; }
 .badge[hidden] { display: none; }
@@ -502,6 +503,46 @@ form details summary { cursor: pointer; margin-bottom: 8px; }
 .eq i:nth-child(3) { animation-delay: -.6s; }
 @keyframes eq { 0%, 100% { height: 4px; } 50% { height: 16px; } }
 
+/* Soundboard */
+.sb-vol { display: flex; align-items: center; gap: 8px; color: var(--ink-2); }
+.sb-vol svg { width: 20px; height: 20px; flex: none; }
+.sb-vol input { width: 110px; accent-color: var(--accent); }
+.sb-solo { margin: 0; white-space: nowrap; }
+.sb-group { font-size: 18px; margin: 28px 0 12px; }
+.pads { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; margin-top: 18px; }
+.sb-group + .pads { margin-top: 0; }
+.pad { position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  aspect-ratio: 1 / .82; padding: 14px 12px; border: 0; border-radius: 22px; cursor: pointer; font: inherit; color: #fff; touch-action: manipulation; user-select: none; -webkit-user-select: none;
+  background: linear-gradient(155deg, hsl(var(--h) 85% 64%), hsl(calc(var(--h) + 28) 78% 50%));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.45), inset 0 -3px 0 rgba(0,0,0,.12), 0 10px 22px -12px hsl(var(--h) 70% 35% / .9);
+  transition: transform .12s var(--ease), box-shadow .2s, filter .2s; }
+.pad:hover { filter: brightness(1.06) saturate(1.05); transform: translateY(-2px); }
+.pad:active { transform: translateY(1px) scale(.97); }
+.pad.hit { animation: padHit .28s var(--ease); }
+@keyframes padHit { 0% { transform: scale(.94); } 60% { transform: scale(1.03); } 100% { transform: none; } }
+.pad.on { box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 0 0 3px #fff, 0 0 0 6px hsl(var(--h) 85% 58%), 0 14px 30px -12px hsl(var(--h) 70% 35%); }
+.pad.bad { filter: grayscale(1); }
+.pad-art { width: 54px; height: 54px; border-radius: 16px; display: grid; place-items: center; overflow: hidden; background: rgba(255,255,255,.22); }
+.pad-art img { width: 100%; height: 100%; object-fit: cover; }
+.pad-art svg { width: 30px; height: 30px; }
+.pad-name { font-weight: 650; font-size: 15px; line-height: 1.2; text-align: center; text-shadow: 0 1px 2px rgba(0,0,0,.18);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word; }
+.pad kbd { position: absolute; top: 9px; right: 10px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 6px; font: 600 11px/20px var(--mono, ui-monospace, monospace);
+  background: rgba(255,255,255,.25); color: #fff; }
+.pad-bar { position: absolute; left: 0; bottom: 0; height: 4px; width: 100%; background: rgba(255,255,255,.85); transform-origin: left; transform: scaleX(0); }
+.pad.on .pad-bar { transform: scaleX(var(--p, 0)); }
+@media (hover: none) { .pad kbd { display: none; } }
+@media (max-width: 760px) {
+  .pads { grid-template-columns: repeat(auto-fill, minmax(105px, 1fr)); gap: 10px; }
+  .pad { border-radius: 18px; gap: 7px; padding: 10px 8px; }
+  .pad-art { width: 40px; height: 40px; border-radius: 12px; }
+  .pad-art svg { width: 24px; height: 24px; }
+  .pad-name { font-size: 13px; }
+  .sb-tools { gap: 10px; }
+  .sb-vol input { width: 62px; }
+  .sb-tools .btn { padding: 8px 14px; }
+}
+
 .music-bar { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 55; width: min(calc(100vw - 24px), 1000px);
   display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr); align-items: center; gap: 16px; padding: 8px 14px 8px 8px; border-radius: 22px;
   background: rgba(255,255,255,.72); -webkit-backdrop-filter: blur(28px) saturate(170%); backdrop-filter: blur(28px) saturate(170%);
@@ -687,6 +728,9 @@ body:has(.chat-layout, .dm-layout) .foot { display: none; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
+/* Eight tabs in the phone tab bar: a little tighter on narrow phones so "BradGPT" fits. */
+@media (max-width: 400px) { #nav a { font-size: 10.5px; padding-inline: 2px; } }
+
 </style>
 </head>
 <body>
@@ -702,6 +746,7 @@ body:has(.chat-layout, .dm-layout) .foot { display: none; }
       <a href="#/games" data-sec="games"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="11" rx="5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 10.5v4M6 12.5h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="15.5" cy="11.5" r="1.1" fill="currentColor"/><circle cx="17.5" cy="13.8" r="1.1" fill="currentColor"/></svg><span>Games</span></a>
       <a href="#/bradgpt" data-sec="bradgpt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l1.9 4.6 4.6 1.9-4.6 1.9L12 16.5l-1.9-4.6L5.5 10l4.6-1.9z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M18 15.5l.8 1.9 1.9.8-1.9.8-.8 1.9-.8-1.9-1.9-.8 1.9-.8z" fill="currentColor"/></svg><span>BradGPT</span></a>
       <a href="#/music" data-sec="music"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="16.5" cy="16" r="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg><span>Music</span></a>
+      <a href="#/soundboard" data-sec="soundboard"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="2" fill="currentColor"/></svg><span class="nav-long">Soundboard</span><span class="nav-short">Sounds</span></a>
       <a href="#/chess" data-sec="chess"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 20h9M9.5 17h6l-.8-5.5 2.3-2.2-1.3-4.3h-2.2L12 3.5 9.8 6.5C8 7.5 7 9.3 7 11l2.8-.5L9.5 17z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg><span>Chess</span></a>
       <a href="#/leaderboards" data-sec="leaderboards"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5v1.5A3 3 0 0 0 8 10.5M16 6h3v1.5a3 3 0 0 1-3 3M12 13v4m-3.5 3h7l-.8-3h-5.4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg><span class="nav-long">Leaderboards</span><span class="nav-short">Leaders</span></a>
       <a href="#/chat" data-sec="chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4A1.5 1.5 0 0 1 4 14.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span>Chat</span></a>
@@ -856,6 +901,7 @@ const GAMES_DIR = 'Games';            // Games/<Name>.html  → game called <Nam
 const THUMBS_DIR = 'GameThumbnails';  // GameThumbnails/<Name>.png|jpg|webp|gif|svg
 const BRADGPT_DIR = 'BradGPT';        // BradGPT/<Name>.html → the BradGPT tab
 const MUSIC_DIR = 'Music';            // Music/<Song>.mp3 or .wav (subfolders become albums) → the Music tab
+const SOUNDS_DIR = 'Sounds';          // Sounds/<Name>.mp3 or .wav (subfolders become groups) → the Soundboard tab
 const STATS_DIR = 'Stats';            // Stats/<pubkey hex>.json → a player's leaderboard scores (written with SITE_TOKEN)
 const PFPS_DIR = 'Pfps';              // Pfps/<pubkey hex>.jpg → a player's profile picture (uploaded with SITE_TOKEN)
 const USERS_FILE = 'Users/users.json';
@@ -865,6 +911,7 @@ const USERS_FILE = 'Users/users.json';
 // the quotes. Scrambling only hides it from GitHub's leak scanner; anyone who reads this page's code
 // can still unscramble it and edit the repo with it.
 const SITE_TOKEN = 'bg1.JRsVDDIyCzcAGTpCczBXVhYUBg5RCh8QJgogAx4gNiEwMjEAdBBWEwgELCsEJAMZJzUEFDQ1JwgpIzYeLgMZFXBpNRBRGlIFJBs0CDEaHhVTI1cmFBglLXY3Bncq';
+
 // Public address of the site (e.g. your GitHub Pages URL). Used for "Join" links in
 // chess invite DMs. Leave empty to use the current address when it's a web URL.
 const SITE_URL = '';
@@ -898,7 +945,7 @@ const ROOMS = [
   { id: 'lobby', name: 'Main chat', blurb: 'The chat room for everyone on BradGPT Games' },
 ];
 
-return { SITE_NAME, GITHUB_REPO, GITHUB_BRANCH, GAMES_DIR, THUMBS_DIR, BRADGPT_DIR, MUSIC_DIR, STATS_DIR, PFPS_DIR, USERS_FILE, SITE_TOKEN, SITE_URL, siteLink, DEFAULT_RELAYS, APP_TAG, KIND, ROOMS };
+return { SITE_NAME, GITHUB_REPO, GITHUB_BRANCH, GAMES_DIR, THUMBS_DIR, BRADGPT_DIR, MUSIC_DIR, SOUNDS_DIR, STATS_DIR, PFPS_DIR, USERS_FILE, SITE_TOKEN, SITE_URL, siteLink, DEFAULT_RELAYS, APP_TAG, KIND, ROOMS };
 })();
 
 // ── util.js ──
@@ -1432,7 +1479,7 @@ return { profileUpdated, shortKey, getProfile, ingest, displayName, setRepoPfps,
 const __m_github = (() => {
 // GitHub: repo info, games + thumbnails from the repo, the Users/users.json registry,
 // and gist-based identity proofs (older NIP-39 style links).
-const { GITHUB_REPO, GITHUB_BRANCH, GAMES_DIR, THUMBS_DIR, USERS_FILE, PFPS_DIR, STATS_DIR, MUSIC_DIR } = __m_config;
+const { GITHUB_REPO, GITHUB_BRANCH, GAMES_DIR, THUMBS_DIR, USERS_FILE, PFPS_DIR, STATS_DIR, MUSIC_DIR, SOUNDS_DIR } = __m_config;
 
 const API = 'https://api.github.com';
 
@@ -1863,10 +1910,14 @@ async function updateUsersFile(token, mutate, message) {
 
 // ─── Music: Music/<Song>.mp3|wav, or Music/<Album>/<Song>.mp3 ───
 // Cover art is an image with the same name next to the song, or cover.jpg/png in its folder.
-async function getMusic(force = false) {
+const getMusic = (force = false) => audioFiles(MUSIC_DIR, force);
+// Soundboard: Sounds/<Name>.mp3|wav, subfolders become groups, a same-name image becomes the pad's picture.
+const getSounds = (force = false) => audioFiles(SOUNDS_DIR, force);
+
+async function audioFiles(dir, force) {
   const { sha, paths, info } = await getPaths(force);
-  const songRe = new RegExp(`^${esc(MUSIC_DIR)}/(?:(.+)/)?([^/]+)\\.(mp3|wav|ogg|m4a)$`, 'i');
-  const imgRe = new RegExp(`^${esc(MUSIC_DIR)}/(.+)\\.(png|jpe?g|webp|gif|avif|svg)$`, 'i');
+  const songRe = new RegExp(`^${esc(dir)}/(?:(.+)/)?([^/]+)\\.(mp3|wav|ogg|m4a)$`, 'i');
+  const imgRe = new RegExp(`^${esc(dir)}/(.+)\\.(png|jpe?g|webp|gif|avif|svg)$`, 'i');
   const imgs = new Map();
   for (const p of paths) { const m = p.match(imgRe); if (m) imgs.set(m[1].toLowerCase(), p); }
   return paths.map((p) => p.match(songRe)).filter(Boolean).map((m) => {
@@ -1993,7 +2044,7 @@ async function verifyGist(login, gistId, npub) {
   return Object.values(g.files || {}).some((f) => (f.content || '').includes(npub));
 }
 
-return { setAuthToken, repoUrl, rawUrl, cdnUrl, blobUrl, getRepo, getCommits, getUser, getHead, getGames, downloadFile, getGameHtml, isLoading, loaderTarget, getUsersFile, updateUsersFile, getMusic, getAllStats, updateJsonFile, getPfps, uploadPfp, gistIdFrom, proofText, verifyGist };
+return { setAuthToken, repoUrl, rawUrl, cdnUrl, blobUrl, getRepo, getCommits, getUser, getHead, getGames, downloadFile, getGameHtml, isLoading, loaderTarget, getUsersFile, updateUsersFile, getMusic, getSounds, getAllStats, updateJsonFile, getPfps, uploadPfp, gistIdFrom, proofText, verifyGist };
 })();
 
 // ── sitekey.js ──
@@ -4741,6 +4792,175 @@ function render(el) {
 return { render };
 })();
 
+// ── pages/soundboard.js ──
+const __m_pages_soundboard = (() => {
+// The Soundboard tab: one pad per .mp3 / .wav in the repo's Sounds folder. Subfolders become groups,
+// and an image with the same name as a sound becomes its pad's picture.
+// Sounds can overlap (tap fast for spam) or play one at a time. Keys 1–9 and 0 play the first ten pads.
+const { getSounds, downloadFile } = __m_github;
+const { $, $$, esc, store } = __m_util;
+
+const ICON = {
+  stop: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="2" fill="currentColor"/></svg>',
+  vol: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z" fill="currentColor"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
+  wave: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h2M7 8v8M11 5v14M15 8v8M19 10.5v3M21 12h0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+};
+
+// Kept between visits to the tab: downloaded sounds play instantly the next time.
+const ready = new Map(); // path → blob: URL
+const loading = new Map(); // path → Promise
+const playing = new Set(); // { audio, path }
+let volume = Math.min(1, Math.max(0, +store.get('bg.sb.volume', 0.8)));
+let solo = !!store.get('bg.sb.solo', false);
+
+const hue = (s) => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % 360; };
+
+function cache(s) {
+  if (ready.has(s.path)) return Promise.resolve(ready.get(s.path));
+  if (!loading.has(s.path)) {
+    loading.set(s.path, downloadFile({ path: s.path, ref: s.sha, blob: s.blob, size: s.size, type: s.type })
+      .then((file) => { const u = URL.createObjectURL(file); ready.set(s.path, u); return u; })
+      .finally(() => loading.delete(s.path)));
+  }
+  return loading.get(s.path);
+}
+
+function stopAll() {
+  for (const p of playing) { p.audio.pause(); p.audio.src = ''; }
+  playing.clear();
+}
+
+function render(el) {
+  el.innerHTML = `
+  <section class="band">
+    <div class="page-head">
+      <h1>Soundboard</h1>
+      <p class="lead">Tap a pad to play it. Tap fast to spam it.</p>
+      <div class="music-tools sb-tools">
+        <div class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m16 16 4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <input type="search" id="sq" placeholder="Search sounds" aria-label="Search sounds" autocomplete="off"></div>
+        <label class="sb-vol" title="Volume">${ICON.vol}<input type="range" id="sbVol" min="0" max="100" aria-label="Volume"></label>
+        <label class="check sb-solo"><input type="checkbox" id="sbSolo"><span>One at a time</span></label>
+        <button class="btn" id="sbStop">${ICON.stop} Stop all</button>
+      </div>
+    </div>
+    <div id="pads"><p class="muted">Loading sounds…</p></div>
+  </section>`;
+
+  let sounds = null, shownList = [];
+  const q = $('#sq', el), box = $('#pads', el);
+  const vol = $('#sbVol', el), soloBox = $('#sbSolo', el);
+  vol.value = Math.round(volume * 100);
+  soloBox.checked = solo;
+  const norm = (s) => s.toLowerCase().replace(/[\s_-]+/g, '');
+
+  const padFor = (path) => box.querySelector(`.pad[data-p="${CSS.escape(path)}"]`);
+  const mark = () => {
+    const on = new Set([...playing].map((p) => p.path));
+    $$('.pad', box).forEach((b) => b.classList.toggle('on', on.has(b.dataset.p)));
+  };
+
+  const draw = () => {
+    if (!sounds) return;
+    if (!sounds.length) {
+      box.innerHTML = '<div class="panel lb-empty"><h2>No sounds yet</h2><p class="muted">Sounds are on the way. Check back soon.</p></div>';
+      return;
+    }
+    const t = norm(q.value);
+    shownList = t ? sounds.filter((s) => norm(s.title + ' ' + s.album).includes(t)) : sounds;
+    if (!shownList.length) { box.innerHTML = `<p class="muted">No sound called “${esc(q.value.trim())}”.</p>`; return; }
+    const groups = new Map();
+    shownList.forEach((s, i) => { if (!groups.has(s.album)) groups.set(s.album, []); groups.get(s.album).push([s, i]); });
+    box.innerHTML = [...groups].map(([g, list]) => `
+      ${g ? `<h2 class="sb-group">${esc(g)}</h2>` : ''}
+      <div class="pads">${list.map(([s, i]) => `
+        <button class="pad" data-i="${i}" data-p="${esc(s.path)}" style="--h:${hue(s.title)}" aria-label="Play ${esc(s.title)}">
+          <span class="pad-art">${s.cover ? `<img src="${esc(s.cover)}" alt="" loading="lazy" data-p="${esc(s.coverPath)}" data-sha="${esc(s.sha)}" onerror="__bgThumb(this)">` : ICON.wave}</span>
+          <span class="pad-name">${esc(s.title)}</span>
+          ${i < 10 ? `<kbd>${(i + 1) % 10}</kbd>` : ''}
+          <span class="pad-bar"></span>
+        </button>`).join('')}</div>`).join('');
+    mark();
+  };
+
+  async function play(s) {
+    const pad = padFor(s.path);
+    if (solo) {
+      const was = [...playing].some((p) => p.path === s.path);
+      stopAll();
+      mark();
+      if (was) return; // tapping the playing pad stops it
+    }
+    const audio = new Audio();
+    audio.volume = volume;
+    const me = { audio, path: s.path };
+    const done = () => { playing.delete(me); mark(); };
+    audio.addEventListener('ended', done);
+    playing.add(me);
+    mark();
+    pad?.classList.remove('hit'); void pad?.offsetWidth; pad?.classList.add('hit');
+    const fromDownload = async () => {
+      try {
+        audio.src = await cache(s);
+        if (playing.has(me)) await audio.play();
+      } catch { done(); pad?.classList.add('bad'); setTimeout(() => padFor(s.path)?.classList.remove('bad'), 1500); }
+    };
+    if (ready.has(s.path)) { audio.src = ready.get(s.path); audio.play().catch(done); return; }
+    // Not downloaded yet: stream it now and download it in the background for next time.
+    audio.src = s.url;
+    let failed = false;
+    audio.addEventListener('error', () => { if (!failed && playing.has(me)) { failed = true; fromDownload(); } }, { once: true });
+    audio.play().catch(() => { if (!failed && playing.has(me) && audio.error) { failed = true; fromDownload(); } });
+    cache(s).catch(() => {});
+  }
+
+  // Progress bars on the playing pads.
+  let raf = 0;
+  const tick = () => {
+    for (const p of playing) {
+      const b = padFor(p.path);
+      if (b && p.audio.duration) b.style.setProperty('--p', (p.audio.currentTime / p.audio.duration).toFixed(3));
+    }
+    raf = requestAnimationFrame(tick);
+  };
+  raf = requestAnimationFrame(tick);
+
+  box.addEventListener('pointerdown', (e) => {
+    const b = e.target.closest('.pad');
+    if (!b || e.button > 0) return;
+    e.preventDefault(); // play on press, not release: feels instant
+    play(shownList[+b.dataset.i]);
+  });
+  box.addEventListener('keydown', (e) => {
+    const b = e.target.closest('.pad');
+    if (b && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); play(shownList[+b.dataset.i]); }
+  });
+  const onKey = (e) => {
+    if (e.target.closest('input, textarea, [contenteditable]') || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === 'Escape') { stopAll(); mark(); return; }
+    if (/^[0-9]$/.test(e.key)) {
+      const s = shownList[(+e.key + 9) % 10];
+      if (s) { e.preventDefault(); play(s); }
+    }
+  };
+  document.addEventListener('keydown', onKey);
+  q.addEventListener('input', draw);
+  vol.oninput = () => { volume = vol.value / 100; store.set('bg.sb.volume', volume); for (const p of playing) p.audio.volume = volume; };
+  soloBox.onchange = () => { solo = soloBox.checked; store.set('bg.sb.solo', solo); };
+  $('#sbStop', el).onclick = () => { stopAll(); mark(); };
+
+  getSounds().then((l) => { sounds = l; draw(); }).catch((ex) => {
+    box.innerHTML = `<p class="muted">Couldn't load the sounds: ${esc(ex.message)}</p>`;
+  }).then(() => getSounds(true)).then((l) => { // then the newest list, so a sound uploaded a moment ago shows up
+    if (!sounds || l.map((s) => s.path + s.blob).join() !== sounds.map((s) => s.path + s.blob).join()) { sounds = l; draw(); }
+  }).catch(() => {});
+
+  return () => { cancelAnimationFrame(raf); document.removeEventListener('keydown', onKey); };
+}
+
+return { stopAll, render };
+})();
+
 // ── app.js ──
 const { $, $$, esc } = __m_util;
 const { pool } = __m_nostr;
@@ -4756,6 +4976,7 @@ const account = __m_pages_account;
 const games = __m_pages_games;
 const leaderboards = __m_pages_leaderboards;
 const music = __m_pages_music;
+const soundboard = __m_pages_soundboard;
 const { flush: flushStats } = __m_stats;
 const { loadRegistry } = __m_registry;
 const signin = __m_pages_signin;
@@ -4772,6 +4993,7 @@ const routes = [
   [/^chat(?:\/([a-z]+))?$/, (el, m) => chat.render(el, m[1])],
   [/^dms(?:\/(\w+))?$/, (el, m) => dms.render(el, m[1])],
   [/^music$/, (el) => music.render(el)],
+  [/^soundboard$/, (el) => soundboard.render(el)],
   [/^leaderboards(?:\/(\w+))?$/, (el, m) => leaderboards.render(el, m[1])],
   [/^account$/, (el) => account.render(el)],
   [/^signin$/, (el) => signin.render(el)],
