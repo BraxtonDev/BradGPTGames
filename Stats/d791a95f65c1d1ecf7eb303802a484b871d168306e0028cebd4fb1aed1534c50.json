@@ -24,7 +24,8 @@
     "Games/snake": 1,
     "Games/blockeatblock": 2,
     "Games/tombofthemask": 1,
-    "BradGPT/BradGPT Image": 1
+    "BradGPT/BradGPT Image": 1,
+    "Games/slope": 1
   },
   "chess": {
     "wins": 0,
@@ -38,7 +39,7 @@
     "longest": 2,
     "last": "2026-12-13"
   },
-  "total": 39,
+  "total": 40,
   "name": "BradGPT",
-  "updated": "2026-12-13T16:30:37.891Z"
+  "updated": "2026-12-13T16:32:22.932Z"
 }
