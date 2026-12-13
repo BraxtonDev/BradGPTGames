@@ -22,7 +22,7 @@
     "BradGPT/fileconverter": 1,
     "BradGPT/BradGPT Pixel": 1,
     "Games/snake": 1,
-    "Games/blockeatblock": 1,
+    "Games/blockeatblock": 2,
     "Games/tombofthemask": 1,
     "BradGPT/BradGPT Image": 1
   },
@@ -34,11 +34,11 @@
     "games": {}
   },
   "streak": {
-    "current": 1,
-    "longest": 1,
-    "last": "2026-12-12"
+    "current": 2,
+    "longest": 2,
+    "last": "2026-12-13"
   },
-  "total": 38,
+  "total": 39,
   "name": "BradGPT",
-  "updated": "2026-12-13T04:22:33.970Z"
+  "updated": "2026-12-13T16:30:37.891Z"
 }
