@@ -20,7 +20,8 @@
     "Games/fnaf": 1,
     "BradGPT/calculator": 1,
     "BradGPT/fileconverter": 1,
-    "BradGPT/BradGPT Pixel": 1
+    "BradGPT/BradGPT Pixel": 1,
+    "Games/snake": 1
   },
   "chess": {
     "wins": 0,
@@ -34,7 +35,7 @@
     "longest": 1,
     "last": "2026-12-12"
   },
-  "total": 34,
+  "total": 35,
   "name": "BradGPT",
-  "updated": "2026-12-13T03:36:03.599Z"
+  "updated": "2026-12-13T03:39:53.392Z"
 }
