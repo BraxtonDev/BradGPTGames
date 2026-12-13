@@ -26,7 +26,8 @@
     "Games/tombofthemask": 1,
     "BradGPT/BradGPT Image": 1,
     "Games/slope": 1,
-    "Games/clicker": 1
+    "Games/clicker": 1,
+    "BradGPT/bradgpt-flight-simulator": 1
   },
   "chess": {
     "wins": 0,
@@ -40,7 +41,7 @@
     "longest": 2,
     "last": "2026-12-13"
   },
-  "total": 47,
+  "total": 48,
   "name": "BradGPT",
-  "updated": "2026-12-13T20:08:57.156Z"
+  "updated": "2026-12-13T20:19:08.784Z"
 }
