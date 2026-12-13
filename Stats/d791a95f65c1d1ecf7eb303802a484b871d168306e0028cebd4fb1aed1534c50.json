@@ -20,7 +20,7 @@
     "Games/fnaf": 1,
     "BradGPT/calculator": 1,
     "BradGPT/fileconverter": 2,
-    "BradGPT/BradGPT Pixel": 2,
+    "BradGPT/BradGPT Pixel": 3,
     "Games/snake": 1,
     "Games/blockeatblock": 2,
     "Games/tombofthemask": 1,
@@ -39,7 +39,7 @@
     "longest": 2,
     "last": "2026-12-13"
   },
-  "total": 42,
+  "total": 43,
   "name": "BradGPT",
-  "updated": "2026-12-13T16:34:54.591Z"
+  "updated": "2026-12-13T16:36:46.072Z"
 }
