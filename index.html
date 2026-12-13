@@ -506,7 +506,9 @@ form details summary { cursor: pointer; margin-bottom: 8px; }
 /* Soundboard */
 .sb-vol { display: flex; align-items: center; gap: 8px; color: var(--ink-2); }
 .sb-vol svg { width: 20px; height: 20px; flex: none; }
-.sb-vol input { width: 110px; accent-color: var(--accent); }
+.sb-vol input { width: 130px; accent-color: var(--accent); }
+.sb-pct { min-width: 40px; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.sb-pct.loud { color: #e5484d; }
 .sb-solo { margin: 0; white-space: nowrap; }
 .sb-group { font-size: 18px; margin: 28px 0 12px; }
 .pads { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; margin-top: 18px; }
@@ -540,6 +542,7 @@ form details summary { cursor: pointer; margin-bottom: 8px; }
   .pad-name { font-size: 13px; }
   .sb-tools { gap: 10px; }
   .sb-vol input { width: 62px; }
+  .sb-pct { min-width: 0; font-size: 12px; }
   .sb-tools .btn { padding: 8px 14px; }
 }
 
@@ -4810,8 +4813,31 @@ const ICON = {
 const ready = new Map(); // path → blob: URL
 const loading = new Map(); // path → Promise
 const playing = new Set(); // { audio, path }
-let volume = Math.min(1, Math.max(0, +store.get('bg.sb.volume', 0.8)));
+// Volume goes up to 300%: a plain <audio> stops at 100%, so every sound goes through one shared
+// Web Audio gain node that can boost past that. 1 = 100%.
+const MAX_VOL = 3;
+let volume = Math.min(MAX_VOL, Math.max(0, +store.get('bg.sb.volume', 0.8)));
 let solo = !!store.get('bg.sb.solo', false);
+let ctx = null, master = null;
+function boost(audio) {
+  try {
+    if (!ctx) {
+      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      master = ctx.createGain();
+      master.gain.value = volume;
+      master.connect(ctx.destination);
+    }
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+    ctx.createMediaElementSource(audio).connect(master);
+    audio.volume = 1;
+  } catch { audio.volume = Math.min(1, volume); } // no Web Audio: plain volume, up to 100%
+}
+const setVolume = (v) => {
+  volume = v;
+  store.set('bg.sb.volume', v);
+  if (master) master.gain.value = v;
+  else for (const p of playing) p.audio.volume = Math.min(1, v);
+};
 
 const hue = (s) => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % 360; };
 
@@ -4839,7 +4865,7 @@ function render(el) {
       <div class="music-tools sb-tools">
         <div class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m16 16 4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
           <input type="search" id="sq" placeholder="Search sounds" aria-label="Search sounds" autocomplete="off"></div>
-        <label class="sb-vol" title="Volume">${ICON.vol}<input type="range" id="sbVol" min="0" max="100" aria-label="Volume"></label>
+        <label class="sb-vol" title="Volume">${ICON.vol}<input type="range" id="sbVol" min="0" max="${MAX_VOL * 100}" step="5" aria-label="Volume"><span class="sb-pct" id="sbVolPct"></span></label>
         <label class="check sb-solo"><input type="checkbox" id="sbSolo"><span>One at a time</span></label>
         <button class="btn" id="sbStop">${ICON.stop} Stop all</button>
       </div>
@@ -4892,7 +4918,8 @@ function render(el) {
       if (was) return; // tapping the playing pad stops it
     }
     const audio = new Audio();
-    audio.volume = volume;
+    audio.crossOrigin = 'anonymous'; // needed so the booster can read streamed files
+    boost(audio);
     const me = { audio, path: s.path };
     const done = () => { playing.delete(me); mark(); };
     audio.addEventListener('ended', done);
@@ -4945,7 +4972,10 @@ function render(el) {
   };
   document.addEventListener('keydown', onKey);
   q.addEventListener('input', draw);
-  vol.oninput = () => { volume = vol.value / 100; store.set('bg.sb.volume', volume); for (const p of playing) p.audio.volume = volume; };
+  const volPct = $('#sbVolPct', el);
+  const showVol = () => { volPct.textContent = vol.value + '%'; volPct.classList.toggle('loud', +vol.value > 100); };
+  showVol();
+  vol.oninput = () => { setVolume(vol.value / 100); showVol(); };
   soloBox.onchange = () => { solo = soloBox.checked; store.set('bg.sb.solo', solo); };
   $('#sbStop', el).onclick = () => { stopAll(); mark(); };
 
