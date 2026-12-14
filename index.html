@@ -402,6 +402,28 @@ main { flex: 1; width: 100%; }
 #gchat .composer { padding: 12px 0 0; }
 
 /* ── Chess ──────────────────────────────────────────────────────────────── */
+/* Watch games */
+.live-panel { margin-top: 16px; }
+.live-panel h2 { display: flex; align-items: center; gap: 9px; }
+.live-dot { width: 9px; height: 9px; border-radius: 50%; background: #e5484d; box-shadow: 0 0 0 0 rgba(229,72,77,.6); animation: livePulse 1.8s ease-out infinite; }
+@keyframes livePulse { 70% { box-shadow: 0 0 0 9px rgba(229,72,77,0); } 100% { box-shadow: 0 0 0 0 rgba(229,72,77,0); } }
+.live-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; margin-top: 12px; }
+.live-card { display: flex; gap: 14px; align-items: center; padding: 10px; border-radius: 18px; color: inherit; text-decoration: none;
+  background: rgba(255,255,255,.55); box-shadow: inset 0 1px 0 #fff, 0 0 0 1px rgba(10,22,51,.06); transition: transform .15s var(--ease), box-shadow .2s; }
+.live-card:hover { transform: translateY(-2px); box-shadow: inset 0 1px 0 #fff, 0 0 0 1px rgba(37,99,255,.25), 0 12px 24px -14px rgba(25,55,140,.6); }
+.live-card.on { box-shadow: inset 0 1px 0 #fff, 0 0 0 1.5px rgba(229,72,77,.35); }
+.mini-board { flex: none; width: 120px; height: 120px; display: grid; grid-template-columns: repeat(8, 1fr); border-radius: 8px; overflow: hidden; box-shadow: 0 0 0 1px rgba(10,22,51,.12); }
+.mini-board i { display: grid; place-items: center; font-style: normal; font-size: 14px; line-height: 1; }
+.mini-board i.l { background: #e9eefb; }
+.mini-board i.d { background: #a9bbe6; }
+.mini-board .w { color: #fff; text-shadow: 0 0 1px #000, 0 0 1px #000; }
+.mini-board .b { color: #0a1633; }
+.live-info { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
+.live-p { display: flex; align-items: center; gap: 7px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.live-info small { color: var(--ink-2); font-size: 12.5px; }
+.live-tag { color: #e5484d; font-size: 11px; letter-spacing: .04em; }
+.live-info .btn { align-self: flex-start; margin-top: 4px; }
+
 .lobby-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
 .lobby-side { display: flex; flex-direction: column; gap: 16px; }
 .code-in { text-transform: uppercase; letter-spacing: .25em; font-family: var(--mono); }
@@ -3175,7 +3197,7 @@ const { Chess } = __m_vendor;
 const { KIND, APP_TAG, siteLink } = __m_config;
 const { pool, nip19 } = __m_nostr;
 const { session, publishEvent } = __m_auth;
-const { avatar, nameTag, displayName, remember } = __m_profiles;
+const { avatar, nameTag, displayName, remember, profileUpdated } = __m_profiles;
 const { parsePubkey } = __m_people;
 const { recordChess, recordBotGame } = __m_stats;
 const { sendDM, thread, inboxChanged, personPicker, bubble } = __m_pages_dms;
@@ -3341,7 +3363,7 @@ function lobby(el) {
   <section class="band chess-lobby">
     <div class="page-head">
       <h1>Chess</h1>
-      <p class="lead">Challenge anyone on Nostr. They get a DM with your game code, and every move is a signed Nostr event, so anyone with the code can watch.</p>
+      <p class="lead">Challenge anyone on Nostr. They get a DM with your game code, and every move is a signed Nostr event, so anyone can watch. Live games are listed below.</p>
     </div>
     <div class="lobby-grid">
       <form class="panel challenge" id="challenge">
@@ -3370,7 +3392,12 @@ function lobby(el) {
         <div class="panel"><h2>Your games</h2><div id="mine" class="mine"><p class="muted">${signedIn ? 'Loading…' : 'Sign in to see your games.'}</p></div></div>
       </div>
     </div>
+    <div class="panel live-panel">
+      <div class="sec-head"><h2><span class="live-dot"></span>Watch games</h2><span class="muted small" id="liveCount"></span></div>
+      <div id="live" class="live-grid"><p class="muted">Looking for games…</p></div>
+    </div>
   </section>`;
+  const offLive = liveGames($('#live', el), $('#liveCount', el));
 
   $('#join', el).addEventListener('submit', (e) => {
     e.preventDefault();
@@ -3378,7 +3405,7 @@ function lobby(el) {
     if (CODE_RE.test(c)) location.hash = '#/chess/' + c; else toast('Game codes are 6 letters and numbers', { type: 'err' });
   });
 
-  if (!signedIn) return;
+  if (!signedIn) return offLive;
   const me = session.pubkey;
   let opp = vs && vs !== me ? vs : null;
   const pickedBox = $('#picked', el), pickerBox = $('#picker', el);
@@ -3442,7 +3469,61 @@ function lobby(el) {
     oneose: drawMine,
   });
   drawMine();
-  return () => sub.close();
+  return () => { sub.close(); offLive(); };
+}
+
+// ─── Watch games: everyone's recent online games, live ones first ───
+// Every move is a public signed event tagged bradgpt-chess, so any game can be watched; this finds
+// the ones from the last 12 hours and links to them (the game page already works for spectators).
+const LIVE_MS = 30 * 60; // a game with no move for 30 minutes isn't "live" any more (seconds)
+function miniBoard(g) {
+  return `<div class="mini-board" aria-hidden="true">${g.board().map((row, r) => row.map((p, f) =>
+    `<i class="${(r + f) % 2 ? 'd' : 'l'}">${p ? `<span class="${p.color}">${glyph(p.type)}</span>` : ''}</i>`).join('')).join('')}</div>`;
+}
+function liveGames(box, countEl) {
+  const byCode = new Map(); // code → Map(id → event)
+  let raf = 0;
+  const draw = () => {
+    const t = now();
+    const games = [];
+    for (const [code, evs] of byCode) {
+      const s = computeGame(code, evs);
+      if (!s || !s.accepted) continue;
+      const last = Math.max(...[...evs.values()].map((e) => e.created_at));
+      games.push({ code, s, last, live: !s.result && t - last < LIVE_MS });
+    }
+    games.sort((a, b) => (b.live - a.live) || b.last - a.last);
+    const live = games.filter((x) => x.live).length;
+    countEl.textContent = games.length ? `${live} live · ${games.length - live} finished` : '';
+    box.innerHTML = games.length ? games.slice(0, 24).map(({ code, s, last, live: on }) => `
+      <a class="live-card ${on ? 'on' : ''}" href="#/chess/${esc(code)}">
+        ${miniBoard(s.g)}
+        <div class="live-info">
+          <span class="live-p"><i class="dot w"></i>${nameTag(s.W)}</span>
+          <span class="live-p"><i class="dot b"></i>${nameTag(s.B)}</span>
+          <small>${on ? `<b class="live-tag">LIVE</b> ${s.g.turn() === 'w' ? 'White' : 'Black'} to move · move ${Math.floor(s.ply / 2) + 1}`
+            : esc(s.result ? s.result.text : 'No moves lately')} · ${timeAgo(last)}</small>
+          <span class="btn sm ${on ? 'primary' : 'ghost'}">${on ? 'Watch' : 'Replay'}</span>
+        </div>
+      </a>`).join('')
+      : '<p class="muted">Nobody has played an online game in the last 12 hours. Challenge someone and others can watch!</p>';
+  };
+  const later = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(draw); };
+  const sub = pool.subscribe([{ kinds: [KIND.CHESS], '#t': [GAME_T], since: now() - 12 * 3600, limit: 800 }], {
+    onevent: (ev) => {
+      let c; try { c = JSON.parse(ev.content); } catch { return; }
+      if (!c || !CODE_RE.test(c.code || '')) return;
+      if (!byCode.has(c.code)) byCode.set(c.code, new Map());
+      byCode.get(c.code).set(ev.id, ev);
+      if (c.type === 'invite') [c.white, c.black].forEach((pk) => isHex64(pk) && remember(pk));
+      later();
+    },
+    oneose: later,
+  }, { eoseTimeout: 6000 });
+  // "LIVE" and "x minutes ago" go stale on their own, so redraw every half minute.
+  const tick = setInterval(later, 30000);
+  const offP = profileUpdated.on(later);
+  return () => { sub.close(); clearInterval(tick); cancelAnimationFrame(raf); offP(); };
 }
 
 async function sendGameEvent(code, opp, payload) {
@@ -3531,7 +3612,7 @@ function onlineGame(el, code) {
       </div>
       <aside class="side">
         <div class="panel code-panel">
-          <div><small class="flabel">Game code</small><b class="code">${code}</b></div>
+          <div><small class="flabel">Game code</small><b class="code">${code}</b> <span class="pill alt" id="watching" hidden>👀 Watching</span></div>
           <div class="row-btns"><button class="btn sm" id="cpCode">Copy code</button><button class="btn sm ghost" id="cpLink">Copy link</button></div>
         </div>
         <div class="panel status-panel"><p class="status" id="status">Looking up game ${code} on the relays…</p><div id="actions" class="row-btns"></div></div>
@@ -3576,6 +3657,7 @@ function onlineGame(el, code) {
     }
     const { W, B, inviter, invitee, accepted, declined, cancelled, result, drawOffer, g } = state;
     const myColor = me === W ? 'w' : me === B ? 'b' : null;
+    $('#watching', el).hidden = !!myColor;
     if (!oriented) { board.setOrientation(myColor === 'b' ? 'b' : 'w'); oriented = true; }
     const topColor = board.orientation === 'w' ? 'b' : 'w';
     $('#pTop', el).innerHTML = playerRow(topColor === 'w' ? W : B, topColor);
@@ -4848,9 +4930,9 @@ const ICON = {
 const ready = new Map(); // path → blob: URL
 const loading = new Map(); // path → Promise
 const playing = new Set(); // { audio, path }
-// Volume goes up to 300%: a plain <audio> stops at 100%, so every sound goes through one shared
+// Volume goes up to 1200%: a plain <audio> stops at 100%, so every sound goes through one shared
 // Web Audio gain node that can boost past that. 1 = 100%.
-const MAX_VOL = 6;
+const MAX_VOL = 12;
 let volume = Math.min(MAX_VOL, Math.max(0, +store.get('bg.sb.volume', 0.8)));
 let solo = !!store.get('bg.sb.solo', false);
 let ctx = null, master = null;
@@ -4900,7 +4982,7 @@ function render(el) {
       <div class="music-tools sb-tools">
         <div class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m16 16 4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
           <input type="search" id="sq" placeholder="Search sounds" aria-label="Search sounds" autocomplete="off"></div>
-        <label class="sb-vol" title="Volume">${ICON.vol}<input type="range" id="sbVol" min="0" max="${MAX_VOL * 100}" step="5" aria-label="Volume"><span class="sb-pct" id="sbVolPct"></span></label>
+        <label class="sb-vol" title="Volume">${ICON.vol}<input type="range" id="sbVol" min="0" max="${MAX_VOL * 100}" step="10" aria-label="Volume"><span class="sb-pct" id="sbVolPct"></span></label>
         <label class="check sb-solo"><input type="checkbox" id="sbSolo"><span>One at a time</span></label>
         <button class="btn" id="sbStop">${ICON.stop} Stop all</button>
       </div>
