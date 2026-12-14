@@ -31,7 +31,8 @@
     "Games/paperio2": 7,
     "Games/cityjourney3d": 2,
     "Chess": 1,
-    "Games/eggycar": 1
+    "Games/eggycar": 1,
+    "Games/drivemad": 1
   },
   "chess": {
     "wins": 0,
@@ -45,7 +46,7 @@
     "longest": 3,
     "last": "2026-12-14"
   },
-  "total": 66,
+  "total": 67,
   "name": "BradGPT",
-  "updated": "2026-12-14T17:23:24.143Z"
+  "updated": "2026-12-14T22:18:46.291Z"
 }
