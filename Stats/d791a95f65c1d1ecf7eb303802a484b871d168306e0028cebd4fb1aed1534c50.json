@@ -14,7 +14,7 @@
     "Games/monkeymart": 3,
     "Games/geometrydash": 4,
     "Games/subwaysurfers": 1,
-    "Games/snowrider": 2,
+    "Games/snowrider": 3,
     "Games/eaglercraft": 1,
     "BradGPT/bradgpt-v120-delta": 1,
     "Games/fnaf": 1,
@@ -43,7 +43,7 @@
     "longest": 3,
     "last": "2026-12-14"
   },
-  "total": 60,
+  "total": 61,
   "name": "BradGPT",
-  "updated": "2026-12-14T15:17:43.779Z"
+  "updated": "2026-12-14T15:19:46.946Z"
 }
