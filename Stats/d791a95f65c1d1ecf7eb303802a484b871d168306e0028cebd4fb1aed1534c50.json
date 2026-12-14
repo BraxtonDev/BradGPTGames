@@ -29,7 +29,7 @@
     "Games/clicker": 1,
     "BradGPT/bradgpt-flight-simulator": 1,
     "Games/paperio2": 7,
-    "Games/cityjourney3d": 1,
+    "Games/cityjourney3d": 2,
     "Chess": 1
   },
   "chess": {
@@ -44,7 +44,7 @@
     "longest": 3,
     "last": "2026-12-14"
   },
-  "total": 64,
+  "total": 65,
   "name": "BradGPT",
-  "updated": "2026-12-14T16:37:27.649Z"
+  "updated": "2026-12-14T17:22:46.086Z"
 }
