@@ -284,6 +284,9 @@ main { flex: 1; width: 100%; }
 .play-band { padding-top: 20px; }
 .play-bar { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; flex-wrap: wrap; }
 .play-bar .row-btns { margin: 0 0 0 auto; }
+#mute { display: inline-flex; align-items: center; gap: 6px; }
+#mute svg { width: 16px; height: 16px; flex: none; }
+#mute.on { color: #e5484d; }
 .play-title { font-size: 26px; margin: 0; }
 .stage { position: relative; height: max(420px, calc(100vh - 200px)); border-radius: 26px; overflow: hidden; background: #0a1633;
   box-shadow: 0 0 0 1px rgba(255,255,255,.9), 0 0 0 8px rgba(255,255,255,.35), var(--shadow); }
@@ -3903,9 +3906,22 @@ function render(el, which = 'games') {
 
 // The sandbox has no storage, so games get a stand-in localStorage/sessionStorage.
 // localStorage writes are sent to this page and kept per game (bg.save.<name>), so saves and high scores survive.
-function storageShim(saved) {
+function storageShim(saved, muted = false) {
   const init = JSON.stringify(saved).replace(/</g, '\\u003c');
   return `<script>(function(){
+  // Mute button: the player sends {bgMute:true|false}. Web Audio is paused (and kept paused even if
+  // the game tries to resume it), and every <audio>/<video> the game plays is muted.
+  var muted=${muted ? 'true' : 'false'},ctxs=[],meds=new Set();
+  try{['AudioContext','webkitAudioContext'].forEach(function(n){var A=window[n];if(!A)return;
+    var R=A.prototype.resume;A.prototype.resume=function(){if(muted)return Promise.resolve();return R.apply(this,arguments)};
+    var W=class extends A{constructor(o){super(o);ctxs.push(this);if(muted)try{this.suspend()}catch(e){}}};
+    window[n]=W;});}catch(e){}
+  try{var P=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){meds.add(this);if(muted)this.muted=true;return P.apply(this,arguments)};}catch(e){}
+  function setMute(m){muted=!!m;
+    document.querySelectorAll('audio,video').forEach(function(x){meds.add(x)});
+    meds.forEach(function(x){try{x.muted=muted}catch(e){}});
+    ctxs.forEach(function(c){try{if(muted)c.suspend();else if(c.state!=='closed')c.resume()}catch(e){}});}
+  addEventListener('message',function(e){if(e.source===parent&&e.data&&typeof e.data.bgMute==='boolean')setMute(e.data.bgMute)});
   function S(d,persist){var m=Object.assign({},d);var api={
     getItem:function(k){k=String(k);return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null},
     setItem:function(k,v){m[String(k)]=String(v);sync()},removeItem:function(k){delete m[String(k)];sync()},
@@ -3941,6 +3957,7 @@ function renderPlay(el, name, which = 'games') {
       <a class="btn sm" href="${S.list}" aria-label="Back to ${esc(S.title)}">${S.back}</a>
       <h1 class="play-title">${esc(name)}</h1>
       <div class="row-btns">
+        <button class="btn sm" id="mute" aria-pressed="false"></button>
         <button class="btn sm" id="reload">Restart</button>
         <button class="btn sm" id="fs">Full screen</button>
         <button class="btn sm" id="tab" title="Opens the game on its own in a blank tab">Open in about:blank</button>      </div>
@@ -3951,7 +3968,25 @@ function renderPlay(el, name, which = 'games') {
   let html = null, frame = null, saveKey = null, size = null, boxed = null, big = false;
   // The page the game runs in, as a blob: URL (the game's own bytes plus our script and <base>).
   // A blob is much lighter than a huge srcdoc string; the URL is dropped once the game has loaded.
-  const gameDoc = () => URL.createObjectURL(new Blob([html.head, html.base, storageShim(store.get(saveKey, {})), html.rest], { type: 'text/html;charset=utf-8' }));
+  const gameDoc = () => URL.createObjectURL(new Blob([html.head, html.base, storageShim(store.get(saveKey, {}), muted), html.rest], { type: 'text/html;charset=utf-8' }));
+  // Mute: remembered across games, sent to the running game, and baked into it on Restart.
+  let muted = !!store.get('bg.game.muted', false);
+  const muteBtn = $('#mute', el);
+  const drawMute = () => {
+    muteBtn.innerHTML = muted
+      ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z" fill="currentColor"/><path d="m16 9.5 5 5m0-5-5 5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>Unmute'
+      : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z" fill="currentColor"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>Mute';
+    muteBtn.setAttribute('aria-pressed', String(muted));
+    muteBtn.classList.toggle('on', muted);
+  };
+  drawMute();
+  muteBtn.onclick = () => {
+    muted = !muted;
+    store.set('bg.game.muted', muted);
+    drawMute();
+    try { frame?.contentWindow?.postMessage({ bgMute: muted }, '*'); } catch { /* game not loaded yet */ }
+    frame?.focus();
+  };
   const loadInto = (f) => {
     const url = gameDoc();
     f.addEventListener('load', () => setTimeout(() => URL.revokeObjectURL(url), 1000), { once: true });
