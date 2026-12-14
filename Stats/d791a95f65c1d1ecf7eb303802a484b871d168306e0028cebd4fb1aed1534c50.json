@@ -28,7 +28,8 @@
     "Games/slope": 1,
     "Games/clicker": 1,
     "BradGPT/bradgpt-flight-simulator": 1,
-    "Games/paperio2": 1
+    "Games/paperio2": 1,
+    "Games/cityjourney3d": 1
   },
   "chess": {
     "wins": 0,
@@ -42,7 +43,7 @@
     "longest": 2,
     "last": "2026-12-13"
   },
-  "total": 50,
+  "total": 51,
   "name": "BradGPT",
-  "updated": "2026-12-14T02:05:21.443Z"
+  "updated": "2026-12-14T02:14:54.970Z"
 }
