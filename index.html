@@ -4850,7 +4850,7 @@ const loading = new Map(); // path → Promise
 const playing = new Set(); // { audio, path }
 // Volume goes up to 300%: a plain <audio> stops at 100%, so every sound goes through one shared
 // Web Audio gain node that can boost past that. 1 = 100%.
-const MAX_VOL = 3;
+const MAX_VOL = 6;
 let volume = Math.min(MAX_VOL, Math.max(0, +store.get('bg.sb.volume', 0.8)));
 let solo = !!store.get('bg.sb.solo', false);
 let ctx = null, master = null;
