@@ -1,6 +1,6 @@
 {
   "plays": {
-    "Games/sandboxels": 2,
+    "Games/sandboxels": 3,
     "Games/flappy": 1,
     "Games/wartheknights": 2,
     "BradGPT/bradstagram": 4,
@@ -44,7 +44,7 @@
     "longest": 3,
     "last": "2026-12-14"
   },
-  "total": 63,
+  "total": 64,
   "name": "BradGPT",
-  "updated": "2026-12-14T16:15:15.903Z"
+  "updated": "2026-12-14T16:37:27.649Z"
 }
