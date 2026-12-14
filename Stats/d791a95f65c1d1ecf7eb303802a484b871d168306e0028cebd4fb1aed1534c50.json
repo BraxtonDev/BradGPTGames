@@ -12,7 +12,7 @@
     "Games/tower stack": 1,
     "Games/bitlife": 3,
     "Games/monkeymart": 3,
-    "Games/geometrydash": 3,
+    "Games/geometrydash": 4,
     "Games/subwaysurfers": 1,
     "Games/snowrider": 2,
     "Games/eaglercraft": 1,
@@ -39,11 +39,11 @@
     "games": {}
   },
   "streak": {
-    "current": 2,
-    "longest": 2,
-    "last": "2026-12-13"
+    "current": 3,
+    "longest": 3,
+    "last": "2026-12-14"
   },
-  "total": 56,
+  "total": 57,
   "name": "BradGPT",
-  "updated": "2026-12-14T03:00:54.802Z"
+  "updated": "2026-12-14T15:13:33.642Z"
 }
