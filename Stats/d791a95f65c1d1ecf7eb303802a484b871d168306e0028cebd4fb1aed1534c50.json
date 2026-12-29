@@ -26,7 +26,7 @@
     "Games/tombofthemask": 1,
     "BradGPT/BradGPT Image": 1,
     "Games/slope": 3,
-    "Games/clicker": 1,
+    "Games/clicker": 2,
     "BradGPT/bradgpt-flight-simulator": 1,
     "Games/paperio2": 8,
     "Games/cityjourney3d": 2,
@@ -48,7 +48,7 @@
     "longest": 3,
     "last": "2026-12-29"
   },
-  "total": 74,
+  "total": 75,
   "name": "BradGPT",
-  "updated": "2026-12-29T12:11:34.413Z"
+  "updated": "2026-12-29T12:15:08.765Z"
 }
