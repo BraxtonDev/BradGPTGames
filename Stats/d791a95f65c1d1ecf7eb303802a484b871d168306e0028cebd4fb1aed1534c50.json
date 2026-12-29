@@ -34,7 +34,8 @@
     "Games/eggycar": 1,
     "Games/drivemad": 1,
     "Games/1v1.lol": 1,
-    "Games/territorialio": 1
+    "Games/territorialio": 1,
+    "Games/polytrack": 1
   },
   "chess": {
     "wins": 0,
@@ -48,7 +49,7 @@
     "longest": 3,
     "last": "2026-12-29"
   },
-  "total": 75,
+  "total": 76,
   "name": "BradGPT",
-  "updated": "2026-12-29T12:15:08.765Z"
+  "updated": "2026-12-29T12:15:56.755Z"
 }
