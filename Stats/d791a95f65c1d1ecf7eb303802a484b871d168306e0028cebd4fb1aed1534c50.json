@@ -9,7 +9,7 @@
     "Games/escape road": 1,
     "Games/baldis basics": 1,
     "Games/crazycattle3D": 2,
-    "Games/tower stack": 1,
+    "Games/tower stack": 2,
     "Games/bitlife": 3,
     "Games/monkeymart": 3,
     "Games/geometrydash": 4,
@@ -48,7 +48,7 @@
     "longest": 3,
     "last": "2026-12-29"
   },
-  "total": 71,
+  "total": 72,
   "name": "BradGPT",
-  "updated": "2026-12-29T12:07:50.252Z"
+  "updated": "2026-12-29T12:07:59.511Z"
 }
