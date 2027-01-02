@@ -30,7 +30,7 @@
     "BradGPT/bradgpt-flight-simulator": 1,
     "Games/paperio2": 11,
     "Games/cityjourney3d": 2,
-    "Chess": 1,
+    "Chess": 2,
     "Games/eggycar": 1,
     "Games/drivemad": 1,
     "Games/1v1.lol": 1,
@@ -41,7 +41,7 @@
     "wins": 0,
     "losses": 0,
     "draws": 0,
-    "botWins": 0,
+    "botWins": 1,
     "games": {}
   },
   "streak": {
@@ -49,7 +49,7 @@
     "longest": 3,
     "last": "2027-01-02"
   },
-  "total": 81,
+  "total": 82,
   "name": "BradGPT",
-  "updated": "2027-01-02T18:42:35.445Z"
+  "updated": "2027-01-02T18:48:46.885Z"
 }
